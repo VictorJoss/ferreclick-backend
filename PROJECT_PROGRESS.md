@@ -23,7 +23,7 @@ T-01 y T-02 quedaron completadas. El resto de las 17 tareas aprobadas siguen **P
 
 - Ninguno para T-03; puede iniciarse en la siguiente sesión.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. La verificación de T-02 usó `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
-- Los documentos `PROJECT_*.md` quedan ignorados por `.gitignore` según decisión del usuario; no se versionaron en T-01. Esto limita la continuidad desde un checkout limpio.
+- Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
 ### Decisiones pendientes que afectan tareas
 
@@ -92,12 +92,12 @@ Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no a
 - **Estado:** completada.
 - **Rama:** `feature/t01-baseline-documentacion` (creada desde `main` en `1131d9f`).
 - **Commit:** `cc1f32e` — `docs: add baseline README and version agent instructions`.
-- **Cambios realizados:** creado `README.md` con stack, comandos `./mvnw`, variables de entorno y estado conocido; versionado `AGENTS.md` sin cambios de contenido; incluido `.gitignore` con la regla de ignorados para documentación interna, según autorización explícita del usuario.
+- **Cambios realizados:** creado `README.md` con stack, comandos `./mvnw`, variables de entorno y estado conocido; versionado `AGENTS.md` sin cambios de contenido; incluido `.gitignore` con la regla de ignorados para documentación interna, según autorización explícita del usuario (regla retirada posteriormente en `94bdd1d`).
 - **Archivos afectados:** `README.md`, `AGENTS.md`, `.gitignore`.
 - **Tests ejecutados:** ninguno. La tarea no modifica código; no se generaron artefactos ni se descargaron dependencias.
 - **Verificaciones:** `git diff --cached --check` sin errores; las 13 variables de `application*.properties` aparecen en el README; `git status --short` sin `AGENTS.md` suelto tras el commit.
 - **Resultado:** criterios de aceptación de T-01 cumplidos.
-- **Pendientes/bloqueos:** ninguno para T-02; riesgo de continuidad por los documentos `PROJECT_*.md` ignorados, decisión del usuario.
+- **Pendientes/bloqueos:** ninguno para T-02; el riesgo de continuidad quedó resuelto al versionar los documentos `PROJECT_*.md` en `94bdd1d`.
 
 ### T-02 — Perfil de test hermético
 
@@ -116,4 +116,5 @@ Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no a
 |---|---|
 | 2026-11-28 | Creación inicial del seguimiento. Plan aprobado; 17 tareas registradas como pendientes; fase 0 sin iniciar. |
 | 2026-11-28 | T-01 completada en la rama `feature/t01-baseline-documentacion` (commit `cc1f32e`). README inicial, `AGENTS.md` versionado y `.gitignore` actualizado con autorización explícita. Fase 0: 1/3. |
-| 2026-11-28 | T-01 fusionada en `main` con autorización del usuario. T-02 completada en `feature/t02-test-hermetico` y fusionada en `main` como `1974d38`: perfil `test` con H2, test hermético y verificación `clean test`/`clean verify` sin secretos. Fase 0: 2/3. Propuesta T-18 registrada. Los cuatro documentos `PROJECT_*.md` dejan de estar ignorados y se versionan por separado. |
+| 2026-11-28 | T-01 fusionada en `main` con autorización del usuario. T-02 completada en `feature/t02-test-hermetico` y fusionada en `main` como `1974d38`: perfil `test` con H2, test hermético y verificación `clean test`/`clean verify` sin secretos. Fase 0: 2/3. Propuesta T-18 registrada. Los cuatro documentos `PROJECT_*.md` dejan de estar ignorados y se versionan por separado en `94bdd1d`. |
+| 2026-11-28 | Documentación de seguimiento actualizada para reflejar que los `PROJECT_*.md` están versionados y que el riesgo de continuidad por `.gitignore` quedó resuelto. |

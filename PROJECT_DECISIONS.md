@@ -48,7 +48,7 @@ No se han resuelto las decisiones pendientes. Las recomendaciones provisionales 
 - **Decisión:** persistir el plan en cuatro documentos Markdown; no implementar, no instalar dependencias, no crear ramas ni commits, no modificar `AGENTS.md` ni código fuente.
 - **Alternativas consideradas:** empezar T-01 en la misma sesión.
 - **Justificación:** restricción explícita de esta ejecución.
-- **Consecuencias:** los cuatro documentos quedan como nueva documentación sin seguimiento; `AGENTS.md` permanece sin modificaciones.
+- **Consecuencias:** los cuatro documentos quedaron inicialmente sin seguimiento; se versionaron en `94bdd1d` al retirar las exclusiones de `.gitignore`. `AGENTS.md` permanece sin modificaciones.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
