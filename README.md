@@ -1,0 +1,119 @@
+# ferreclick-backend
+
+Backend de e-commerce construido con Spring Boot. Este README describe el estado **actual** del repositorio como baseline; las limitaciones listadas al final son conocidas y no se han corregido en esta versión.
+
+## Stack
+
+| Elemento | Versión / evidencia |
+|---|---|
+| Java | 17 (`pom.xml`, `java.version`) |
+| Spring Boot | 3.3.5 (`spring-boot-starter-parent`) |
+| Maven | Wrapper 3.9.9 (`distributionUrl` en `.mvn/wrapper/maven-wrapper.properties`) |
+| Spring Web, Data JPA, Security y Validation | `pom.xml` |
+| MySQL | `mysql-connector-j`; perfil `dev` apunta a `jdbc:mysql://localhost:3306/db_hyt3` |
+| Cloudinary | `cloudinary-http5` 2.0.0 |
+| JWT | JJWT 0.12.6 (`api`, `impl`, `jackson`) |
+| Lombok | `pom.xml` |
+| Tests | JUnit 5, Spring Boot Test y `spring-security-test` |
+| DevTools | `runtime`, opcional |
+
+No hay Dockerfile, Docker Compose, CI, OpenAPI ni herramientas de migración en este repositorio.
+
+## Comandos
+
+En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`.
+
+```bash
+# Arrancar con el perfil activo por defecto (dev)
+./mvnw spring-boot:run
+
+# Ejecutar todos los tests
+./mvnw test
+
+# Ejecutar únicamente el test de humo existente
+./mvnw -Dtest=FerreclickBackendApplicationTests test
+
+# Arrancar explícitamente con el perfil prod
+./mvnw -Dspring-boot.run.profiles=prod spring-boot:run
+```
+
+`application.properties` fija `spring.profiles.active=dev`.
+
+## Configuración
+
+### Perfil `dev`
+
+La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. `spring.jpa.hibernate.ddl-auto=update`.
+
+Variables de entorno obligatorias, sin valores por defecto:
+
+| Variable | Uso |
+|---|---|
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary |
+| `CLOUDINARY_API_KEY` | Cloudinary |
+| `CLOUDINARY_API_SECRET` | Cloudinary |
+| `CLOUDINARY_FOLDER` | Cloudinary |
+| `MY_JAVA_FOLDER_PATH` | Ruta absoluta usada por los endpoints de conteo de código |
+| `MY_FRONT_FOLDER_PATH` | Ruta absoluta usada por los endpoints de conteo de código |
+| `EXPIRATION_IN_MINUTES` | Caducidad del JWT |
+| `SECRET_KEY` | Secreto JWT; debe tener al menos 32 bytes para HS256 |
+
+### Perfil `prod`
+
+`application-prod.properties` añade estas variables de base de datos:
+
+| Variable | Uso |
+|---|---|
+| `DB_HOST` | Host de MySQL |
+| `DB_PORT` | Puerto de MySQL |
+| `DB_NAME` | Nombre de la base de datos |
+| `DB_USER` | Usuario de MySQL |
+| `DB_PASSWORD` | Contraseña de MySQL |
+
+También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EXPIRATION_IN_MINUTES` y `SECRET_KEY`.
+
+**Importante:** el perfil `prod` no define `cloudinary.folder`, aunque el servicio de imágenes lo necesita. Debe pasarse externamente, por ejemplo con `-Dcloudinary.folder=<carpeta>`. Además, la propiedad `spring.user.datasource.driver-class-name` no es la clave estándar de Spring Boot.
+
+## Arquitectura
+
+El flujo es `web/controller` → interfaces de servicio → `service/impl` → repositorios JPA, con DTOs en el paquete `DTOs` (mayúscula) y utilidades de conversión en `utils/DtoConverter`.
+
+- La autenticación es JWT stateless mediante `Authorization: Bearer <token>`.
+- `User` implementa `UserDetails`; las autoridades son `ROLE_CUSTOMER`/`ROLE_ADMIN` más los nombres de `Permission` leídos de base de datos.
+- `WebSecurity` termina en `anyRequest().permitAll()`; la restricción efectiva está en las anotaciones `@PreAuthorize` de los controladores.
+- `GlobalExceptionHandler` es el único lugar donde las excepciones de dominio se traducen a respuestas HTTP.
+
+## Endpoints existentes
+
+| Grupo | Rutas |
+|---|---|
+| Autenticación | `POST /api/auth/login`, `POST /api/auth/logout` |
+| Usuarios | `POST /api/user/register`, `GET /api/user/{userId}` |
+| Productos | `GET/POST/PUT /api/products`, `GET /api/products/{id}`, `GET /api/products/category/{categoryId}`, `DELETE /api/products/{productId}` |
+| Categorías | `GET/POST/PUT /api/product-categories`, `GET /api/product-categories/{id}`, `DELETE /api/product-categories/{categoryId}` |
+| Carrito | `POST /api/cart/add-product`, `GET /api/cart/{userId}`, `DELETE /api/cart/remove-product/{userId}/{productId}`, `DELETE /api/cart/remove-product/all/{userId}`, `POST /api/cart/pay/{userId}` |
+| Analítica | `GET /api/analytics/monthly-revenue`, `GET /api/analytics/top-products`, `GET /api/analytics/category-distribution` |
+| Métricas de archivos | `GET /api/contar-lineas`, `GET /api/contar-lineas-java` |
+
+La creación y actualización de productos usan `multipart/form-data` con un campo `image` de tipo `MultipartFile`, no JSON. Los listados de productos usan los parámetros `page` y `size`.
+
+## Estado conocido y limitaciones
+
+- El esquema se crea con `ddl-auto=update`. No hay Flyway, Liquibase ni migraciones versionadas.
+- No hay datos esenciales sembrados: una instalación nueva no crea `Role` ni `Permission`. El registro depende de que exista un rol y rechaza `ADMIN`; las autorizaciones dependen de permisos en base de datos.
+- El único test es `FerreclickBackendApplicationTests.contextLoads` y depende de MySQL y de las variables de entorno; todavía no es hermético.
+- `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
+- Las métricas de analítica son inconsistentes: los ingresos filtran carritos completados y agrupan solo por mes, mientras que los top productos/categorías incluyen carritos activos.
+- La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.
+- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes.
+
+## Comportamientos a preservar
+
+Salvo decisión explícita, se conservan estos comportamientos heredados:
+
+- El identificador de producto se serializa como `producId`.
+- Añadir un producto existente al carrito **sobrescribe** la cantidad, no la acumula.
+- `/api/cart/pay/{userId}` es un pago simulado: marca el carrito como completado y crea uno nuevo; no hay pasarela ni entidad `Order`.
+- El registro con rol `ADMIN` está bloqueado.
+- El logout no revoca el token: la implementación actual configura un `HttpSecurity` inyectado y no invalida el JWT emitido.
+- Las visibilidades y formatos de respuesta actuales no se cambian sin aprobación.

@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Documentación interna
+PROJECT_PLAN.md
+PROJECT_PROGRESS.md
+PROJECT_DECISIONS.md
+PROJECT_AUDIT.md
