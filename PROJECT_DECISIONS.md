@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 8 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8 y A-08 aprueba D7 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 9 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7 y A-09 aprueba D9 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 6 | D1, D2, D4–D6 y D9; D9 formaliza la pregunta abierta en T-09 |
-| Decisiones pendientes resueltas | 3 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08 |
+| Decisiones pendientes | 5 | D1, D2 y D4–D6 |
+| Decisiones pendientes resueltas | 4 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09 |
 
-Quedan pendientes D1, D2, D4–D6 y D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D1, D2 y D4–D6. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -71,6 +71,13 @@ Quedan pendientes D1, D2, D4–D6 y D9. Las recomendaciones provisionales no son
 - **Alternativas consideradas:** mantener los endpoints en `prod` con volúmenes montados o valores por defecto; eliminar también `FileService`.
 - **Justificación:** la utilidad se creó para desarrollo y depende de rutas absolutas del host; exponerla en `prod` sin esas rutas daría respuestas vacías engañosas. El cliente web que la consume se ajustará fuera de este repositorio.
 - **Consecuencias:** T-07 condiciona el controlador por perfil y actualiza el README; T-15 no necesita montar volúmenes para estas rutas en `prod`. No se modifica la lógica de `FileService`, que permanece como bean sin uso en `prod`. Este cambio reduce la superficie pública en `prod` y debe comunicarse al consumidor web.
+
+### A-09 — Logout sin revocación de JWT (D9)
+
+- **Decisión:** conservar el comportamiento actual: `/api/auth/logout` solo limpia el contexto local y el JWT emitido sigue vigente hasta expirar. No se introduce blacklist ni token store.
+- **Alternativas consideradas:** revocar tokens con una blacklist en memoria; revocarlos con un token store persistente y limpieza de expirados.
+- **Justificación:** preserva contratos y comportamiento observado, y evita ampliar el alcance aprobado con almacenamiento de tokens. T-09 ya contemplaba documentar la no revocación como camino por defecto.
+- **Consecuencias:** T-09 puede ejecutarse: quitar el `HttpSecurity` inútil de `AuthServiceImpl`, documentar el comportamiento real en el README y añadir el test de login→logout→reutilización. Cualquier revocación futura requiere una decisión de almacenamiento y una tarea nueva. No se cambian DTOs, endpoints, códigos de respuesta ni lógica de negocio.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
@@ -132,9 +139,9 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
-| D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Documentar comportamiento actual y quitar `HttpSecurity` inútil; revocación sería tarea nueva | T-09 no puede definir comportamiento final | Pendiente |
+| D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Resuelta por A-09 | T-09 documenta la no revocación y elimina la configuración inútil | Resuelta el 2026-11-28 |
 
-> D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8.
+> D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8. Quedó resuelta el 2026-11-28 como A-09.
 
 ## 5. Historial de decisiones
 
@@ -144,3 +151,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D3 con la matriz `CUSTOMER` 5 permisos / `ADMIN` 11 permisos. Se registra como A-06; D3 pasa a estado resuelta. |
 | 2026-11-28 | El usuario aprueba D8: conservar el bloqueo de `ADMIN` en el registro público. Se registra como A-07; D8 pasa a estado resuelta. |
 | 2026-11-28 | El usuario aprueba D7: mover `/api/contar-lineas*` a los perfiles `dev`/`metrics`, sabiendo que el cliente web se ajustará después. Se registra como A-08; D7 pasa a estado resuelta. |
+| 2026-11-28 | El usuario aprueba D9: logout sin revocación; el JWT sigue vigente hasta expirar y no se añade token store. Se registra como A-09; D9 pasa a estado resuelta. Sin cambios de código. |

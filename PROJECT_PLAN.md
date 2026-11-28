@@ -94,7 +94,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 ### P1 — Necesarios
 
 3. **Test no hermético.** `contextLoads` exige MySQL, ocho variables y Cloudinary. → T-02.
-4. **Logout engañoso.** No revoca JWT y muta un `HttpSecurity` inyectado. → T-09.
+4. **Logout engañoso.** No revoca JWT y muta un `HttpSecurity` inyectado. → T-09, con D9 resuelta como A-09 (sin revocación).
 5. **Excepciones del filtro JWT fuera del advice.** `JwtAuthenticationFilter` captura solo `JwtException`; `UsernameNotFoundException` puede terminar como 500. → T-08.
 6. **Analítica inconsistente.** Ingresos usan solo carritos completados y agrupan por mes sin año; top productos/categorías incluyen carritos activos; productos suman `quantity` y categorías cuentan filas. → T-10.
 7. **Sin migraciones ni constraints únicos.** `User.email`, `User.username`, `Product.name`, `Category.name`, `Role.name` y `Permission.name` se validan solo en servicio. → T-04.
@@ -239,12 +239,12 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-09 — Comportamiento real de logout
 
 - **Objetivo:** eliminar la ilusión de revocación.
-- **Descripción:** quitar el `HttpSecurity` inyectado de `AuthServiceImpl` si no se implementa token store; documentar que `/api/auth/logout` solo limpia el contexto local y que el JWT sigue vigente hasta expirar. Si se decide revocar, hacerlo en tarea separada.
+- **Descripción:** quitar el `HttpSecurity` inyectado de `AuthServiceImpl`; documentar que `/api/auth/logout` solo limpia el contexto local y que el JWT sigue vigente hasta expirar, según A-09. No se implementa token store; cualquier revocación futura sería una tarea nueva.
 - **Prioridad:** P1. **Fase:** 2.
 - **Archivos:** `AuthServiceImpl`, `AuthenticationController`, tests, README.
-- **Dependencias:** T-03, D9.
+- **Dependencias:** T-03; D9 resuelta (A-09).
 - **Criterios de aceptación:** código y documentación coinciden; no queda configuración de logout inútil.
-- **Verificación:** test de login→logout→reuso de JWT según la decisión D9.
+- **Verificación:** test de login→logout→reuso de JWT que confirme lo decidido en A-09.
 
 ### T-10 — Consistencia de analítica
 
@@ -371,7 +371,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D7 y D8 quedaron resueltas mediante A-06, A-08 y A-07; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D7, D8 y D9 quedaron resueltas como A-06, A-08, A-07 y A-09, respectivamente; D1, D2 y D4–D6 siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -383,6 +383,6 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
-| D9 | Logout con o sin revocación de JWT | T-09 | Pendiente |
+| D9 | Logout con o sin revocación de JWT | T-09 | Resuelta (A-09) |
 
-Hasta que se respondan, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.
+Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.
