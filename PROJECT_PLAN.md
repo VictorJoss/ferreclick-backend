@@ -150,6 +150,8 @@ T-01
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1, D2 y D6 siguen pendientes para T-11 y T-13.
+
 Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
 
 Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Estabilizarla cambiaría el contrato actual, por lo que se propone T-19, condicionada a D6. No modifica el total de 17 tareas aprobadas.
@@ -199,7 +201,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-05 — Seed esencial de roles y permisos
 
 - **Objetivo:** que registro y autorizaciones funcionen en una instalación nueva.
-- **Descripción:** `V2__seed_essential_data.sql` con `CUSTOMER`, `ADMIN` y los permisos usados en `@PreAuthorize`: `user:read`, `product:create|update|delete`, `category:create|update|delete`, `cart:add-product|read|remove-product|pay`. Las asignaciones por rol se definen con D3. Sin datos ficticios.
+- **Descripción:** `V2__seed_essential_data.sql` con `CUSTOMER`, `ADMIN` y los permisos usados en `@PreAuthorize`: `user:read`, `product:create|update|delete`, `category:create|update|delete`, `cart:add-product|read|remove-product|pay`. Las asignaciones por rol se definen con D3. Sin datos ficticios. `analytics:read` no se siembra aquí: A-10 lo añade en `V3` dentro de T-10 y solo para `ADMIN`.
 - **Prioridad:** P0. **Fase:** 1.
 - **Archivos:** `src/main/resources/db/migration/V2__seed_essential_data.sql`.
 - **Dependencias:** T-04; D3 resuelta en A-06 y D8 resuelta en A-07. El seed incluye el rol `ADMIN` pero no crea usuarios administradores.
@@ -248,13 +250,13 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ### T-10 — Consistencia de analítica
 
-- **Objetivo:** métricas interpretables.
-- **Descripción:** según decisión, añadir año a `MonthlyRevenueDto` y agrupar por `YEAR`/`MONTH`; aplicar el mismo filtro `completed` a todas las consultas; definir si las categorías cuentan filas o suman unidades.
+- **Objetivo:** métricas interpretables y restringidas a `ADMIN`.
+- **Descripción:** según A-11, las tres consultas filtran `completed=true` (carritos cerrados por el pago simulado, documentado como aproximación y no como pago real); ingresos agrupados por `YEAR`/`MONTH` con `year` en `MonthlyRevenueDto`; top productos y categorías suman `quantity` en lugar de contar filas. Según A-10, añadir `V3` con `analytics:read` asignado solo a `ADMIN`, sustituir los tres `@PreAuthorize("permitAll()")` por `hasAuthority('analytics:read')` y conservar las claves JSON actuales. README se actualizará al ejecutar la tarea. D6 sigue pendiente para el resto de contratos.
 - **Prioridad:** P1. **Fase:** 2.
-- **Archivos:** `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, DTOs, tests.
-- **Dependencias:** T-06, D4, D5.
-- **Criterios de aceptación:** dos años con el mismo mes no se mezclan; todas las métricas usan la misma definición de “completado”.
-- **Verificación:** `./mvnw -Dtest=AnalyticsRepositoryTest,AnalyticsServiceImplTest test`.
+- **Archivos:** `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, `AnalyticsController`, `src/main/resources/db/migration/V3__*.sql`, `SeedEssentialDataTest`, `AnalyticsRepositoryTest`, nuevos tests de servicio/seguridad, README.
+- **Dependencias:** T-06; D4 resuelta en A-10 y D5 resuelta en A-11. D6 no impide el campo aditivo `year`.
+- **Criterios de aceptación:** dos años con el mismo mes no se mezclan; las tres métricas usan la misma definición de “completado”; las categorías suman unidades; solo `ADMIN` obtiene 200 (401 anónimo, 403 `CUSTOMER`).
+- **Verificación:** `./mvnw -Dtest=AnalyticsRepositoryTest,AnalyticsServiceImplTest,AnalyticsAccessTest test` y `./mvnw clean verify` sin secretos. Sin MySQL real, validación con H2 y `ddl-auto=validate`.
 
 ### T-11 — Reglas de carrito
 
@@ -351,7 +353,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
 2. `docker compose up --build` crea la BD, aplica migraciones, siembra datos esenciales y levanta la aplicación.
 3. CI pasa en PRs y en `main`; no publica imágenes ni despliega.
-4. No se cambian contratos existentes (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada.
+4. No se cambian contratos existentes (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada; única excepción autorizada: el campo aditivo `year` en `monthly-revenue` (A-11).
 5. El comportamiento actual de cantidad, pago simulado y bloqueo de `ADMIN` se preserva o se cambia solo por decisión explícita.
 6. README, `AGENTS.md` y configuración coinciden con el código ejecutable.
 7. No se añaden inventario, órdenes, pasarela de pago, frontend ni Kubernetes.
@@ -362,6 +364,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 |---|---|---|
 | Cambiar `ddl-auto` rompa BDs existentes | Generar `V1` como baseline de la estructura actual y probar contra una copia antes de `validate` | T-04 |
 | Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
+| Restringir analítica rompa al consumidor de métricas | A-10: el cliente web debe enviar un JWT de `ADMIN`; verificar 401/403/200 en T-10 | T-10 |
 | H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
 | Cambiar `producId` rompa el consumidor Angular | Documentar como contrato; cambiar solo con D6 y versión nueva | T-13 |
 | Quitar endpoints de métricas rompa consumo del frontend | A-08 los limita a `dev`/`metrics`; el cliente web se ajusta fuera de este repositorio | T-07, T-15 |
@@ -371,15 +374,15 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D7, D8 y D9 quedaron resueltas como A-06, A-08, A-07 y A-09, respectivamente; D1, D2 y D4–D6 siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D1, D2 y D6 siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
 | D1 | Cantidad al añadir producto: sobrescribir o acumular | T-11 | Pendiente |
 | D2 | Pago: simulado o con pasarela/órdenes reales | T-11 | Pendiente |
 | D3 | Matriz exacta de permisos por rol | T-05, T-06 | Resuelta (A-06) |
-| D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Pendiente |
-| D5 | Definición de “top” y conteo de categorías | T-10 | Pendiente |
+| D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Resuelta (A-10) |
+| D5 | Definición de “top” y conteo de categorías | T-10 | Resuelta (A-11) |
 | D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |

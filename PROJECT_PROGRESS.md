@@ -13,7 +13,7 @@
 | Fase actual | Fase 2 — Correcciones |
 | Estado de la fase actual | En curso (3/6 tareas completadas) |
 | Progreso global | 9/17 tareas completadas |
-| Ejecución en esta sesión | T-09 completada: logout sin `HttpSecurity`, contexto local limpiado y test de reutilización del JWT; `clean verify` con 51 tests en verde |
+| Ejecución en esta sesión | D4 y D5 resueltas como A-10 y A-11; solo documentación de proceso, sin cambios de código |
 
 T-01 a T-09 quedan completadas. T-10..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
@@ -22,6 +22,7 @@ T-01 a T-09 quedan completadas. T-10..T-17 siguen **Pendientes**. T-18 y T-19 so
 ### Bloqueos de ejecución inmediata
 
 - Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
+- T-10 ya no está bloqueada por decisiones: D4 y D5 quedaron resueltas como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impide el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -33,8 +34,8 @@ T-01 a T-09 quedan completadas. T-10..T-17 siguen **Pendientes**. T-18 y T-19 so
 | D9 — Logout con o sin revocación | T-09 | Resuelta como A-09; T-09 completada sin revocación |
 | D1 — Cantidad: sobrescribir o acumular | T-11 | Define si se conserva o cambia el comportamiento del commit `2e187bc` |
 | D2 — Pago simulado o real | T-11 | Define si se mantiene el cierre de carrito actual |
-| D4 — Visibilidad de analítica | T-10 | Define si los endpoints siguen siendo `permitAll()` |
-| D5 — Definición de métricas | T-10 | Define filtros `completed` y conteo por unidades/filas |
+| D4 — Visibilidad de analítica | T-10 | Resuelta como A-10: `analytics:read` solo para `ADMIN` |
+| D5 — Definición de métricas | T-10 | Resuelta como A-11: completados, mes/año y unidades |
 | D6 — Contratos de respuesta | T-13 | Define si se conservan o se versionan |
 | D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
 
@@ -45,6 +46,10 @@ D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN
 D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazando `ADMIN`; el rol se siembra pero no se autoasigna. T-05 y T-11 conservan la política heredada.
 
 D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT, que sigue vigente hasta expirar; no se añade token store. T-09 se ejecutó después conforme a esa decisión.
+
+D4 quedó resuelta el 2026-11-28 como A-10: `/api/analytics/**` exige `analytics:read`, permiso nuevo que solo se asigna a `ADMIN`. T-10 deberá añadirlo en `V3`, cambiar los `@PreAuthorize` y verificar 401/403/200. El consumidor web deberá ajustarse fuera de este repositorio.
+
+D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos completados como aproximación basada en carritos, ingresos agrupados por mes/año y categorías por unidades, manteniendo las claves JSON. D6 continúa pendiente para el resto de contratos.
 
 ## Tabla de tareas
 
@@ -59,7 +64,7 @@ D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT,
 | T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
 | T-08 | 2 | P1 | Completada | Sin push |
 | T-09 | 2 | P1 | Completada | Sin push |
-| T-10 | 2 | P1 | Pendiente | D4, D5 |
+| T-10 | 2 | P1 | Pendiente | Sin bloqueo de decisión; D6 para contratos generales |
 | T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
 | T-12 | 2 | P2 | Pendiente | Ninguno |
 | T-13 | 3 | P2 | Pendiente | D6 |
@@ -89,7 +94,7 @@ T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Para continuar la fase 2 hace falta resolver D4/D5 (desbloquea T-10) o D1/D2 (desbloquea T-11). T-12 depende además de confirmar el criterio de borrado de la fila `Image`. Si se prefiere avanzar sin decisiones nuevas, **T-14 — Dockerfile multi-stage** está desbloqueada.
+La siguiente tarea prioritaria es **T-10 — Consistencia de analítica**, ya desbloqueada por A-10 y A-11. T-11 sigue condicionada por D1/D2 y T-12 por el criterio de borrado de la fila `Image`; D6 continúa pendiente para T-13. Esta sesión solo registró decisiones: el código y el README se modificarán al ejecutar T-10.
 
 ## Registro de ejecución
 
@@ -159,7 +164,7 @@ Para continuar la fase 2 hace falta resolver D4/D5 (desbloquea T-10) o D1/D2 (de
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AnalyticsRepositoryTest,RelationshipCascadeTest test` (6 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (43 tests), con las ocho variables externas eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 43 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma las dos migraciones de Flyway y `ddl-auto=validate` sin diferencias de esquema. Las tres consultas devolvieron los valores esperados y los tres escenarios de cascade pasaron.
 - **Commits:** `ee62a35` — `test: add integration tests for analytics and cascades` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
-- **Pendientes/bloqueos:** las consultas se validaron solo con H2 2.2.224, con el aviso de versión de Flyway ya registrado; no se dispone de MySQL real. Las inconsistencias de analítica quedan documentadas como comportamiento heredado y su corrección sigue supeditada a T-10 y D4/D5. D1, D2 y D4–D6 continúan pendientes; D7 y D9 quedaron resueltas después como A-08 y A-09.
+- **Pendientes/bloqueos:** las consultas se validaron solo con H2 2.2.224, con el aviso de versión de Flyway ya registrado; no se dispone de MySQL real. Las inconsistencias de analítica quedaron documentadas como comportamiento heredado y su corrección quedó supeditada a T-10 y D4/D5. En ese momento D1, D2 y D4–D6 seguían pendientes; D7, D9, D4 y D5 se resolverían después como A-08, A-09, A-10 y A-11.
 
 ### T-07 — Perfil `prod` arrancable
 
@@ -170,7 +175,7 @@ Para continuar la fase 2 hace falta resolver D4/D5 (desbloquea T-10) o D1/D2 (de
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=FileControllerProfileTest test` (2 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (45 tests), con las ocho variables externas eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 45 tests, 0 fallos, 0 errores, 0 omitidos. El test de perfil confirma que el bean de `FileController` existe en `dev` y `metrics`, y no existe en `prod` ni en `test`.
 - **Commits:** `ce519bd` (implementación) y de documentación. El usuario aprobó T-07 y autorizó commit y fusión en `main`, sin push.
-- **Pendientes/bloqueos:** sin MySQL no se pudo ejecutar el arranque con `--spring.profiles.active=prod`, por lo que el criterio de aceptación de arranque real queda verificado solo de forma estática y con tests herméticos. La revalidación contra la base de Compose está prevista en T-15. El cliente web que consume `/api/contar-lineas*` deberá ajustarse fuera de este repositorio; D1, D2 y D4–D6 siguen pendientes, y D9 quedó resuelta después como A-09.
+- **Pendientes/bloqueos:** sin MySQL no se pudo ejecutar el arranque con `--spring.profiles.active=prod`, por lo que el criterio de aceptación de arranque real queda verificado solo de forma estática y con tests herméticos. La revalidación contra la base de Compose está prevista en T-15. El cliente web que consume `/api/contar-lineas*` deberá ajustarse fuera de este repositorio; en ese momento D1, D2 y D4–D6 seguían pendientes, y D9 quedó resuelta después como A-09.
 
 ### T-08 — Errores JWT fuera del advice
 
@@ -213,3 +218,4 @@ Para continuar la fase 2 hace falta resolver D4/D5 (desbloquea T-10) o D1/D2 (de
 | 2026-11-28 | T-08 completada en `fix/t08-jwt-filter-errors` (`9c39cd4`): `AuthenticationException` responde 401 JSON fuera del advice y se mantiene el comportamiento anterior para `JwtException` y token ausente. `clean verify` con 49 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 2/6. |
 | 2026-11-28 | D9 resuelta por el usuario como A-09: logout sin revocación, sin token store; T-09 quedó desbloqueada. Solo documentación, sin cambios de código. |
 | 2026-11-28 | T-09 completada en `fix/t09-logout-real-behavior` (`5964054`): logout sin `HttpSecurity`, limpieza del contexto local y test de reutilización del JWT. `clean verify` con 51 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 3/6. |
+| 2026-11-28 | D4 y D5 resueltas como A-10 y A-11: analítica solo para `ADMIN` con `analytics:read` en `V3`, y métricas basadas en carritos completados con ingresos por mes/año y categorías por unidades. Solo documentación de proceso en `docs/d4-d5-analytics-decisions`, sin cambios de código; commiteada y fusionada en `main` con `--ff-only`, sin push. T-10 queda desbloqueada. |

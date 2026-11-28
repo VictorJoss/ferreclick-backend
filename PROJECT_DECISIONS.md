@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 9 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7 y A-09 aprueba D9 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 11 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4 y A-11 aprueba D5 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 5 | D1, D2 y D4–D6 |
-| Decisiones pendientes resueltas | 4 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09 |
+| Decisiones pendientes | 3 | D1, D2 y D6 |
+| Decisiones pendientes resueltas | 6 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11 |
 
-Quedan pendientes D1, D2 y D4–D6. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D1, D2 y D6. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -56,7 +56,7 @@ Quedan pendientes D1, D2 y D4–D6. Las recomendaciones provisionales no son dec
 - **Decisión:** `CUSTOMER` recibe `user:read` y los cuatro permisos de carrito (`cart:add-product`, `cart:read`, `cart:remove-product`, `cart:pay`). `ADMIN` recibe los 11 permisos usados en el código: los anteriores más `product:create`, `product:update`, `product:delete`, `category:create`, `category:update` y `category:delete`.
 - **Alternativas consideradas:** `ADMIN` sin permisos de carrito; `CUSTOMER` sin `user:read`; matriz personalizada por endpoint.
 - **Justificación:** preserva el principio de menor privilegio para `CUSTOMER`, mantiene públicos los listados y detalles, y evita que `ADMIN` quede sin capacidades operativas al ser superconjunto de permisos existentes.
-- **Consecuencias:** T-05 puede sembrar `role_permission` con esta matriz exacta; no se modifican `@PreAuthorize`, contratos ni lógica de negocio. D8 sigue independiente: el registro público continúa rechazando `ADMIN` hasta que se decida lo contrario.
+- **Consecuencias:** T-05 puede sembrar `role_permission` con esta matriz exacta; no se modifican `@PreAuthorize`, contratos ni lógica de negocio. D8 sigue independiente: el registro público continúa rechazando `ADMIN` hasta que se decida lo contrario. A-10 amplía posteriormente solo a `ADMIN` con `analytics:read` en una migración posterior; `CUSTOMER` conserva estos 5 permisos.
 
 ### A-07 — Política de registro con rol `ADMIN` (D8)
 
@@ -78,6 +78,20 @@ Quedan pendientes D1, D2 y D4–D6. Las recomendaciones provisionales no son dec
 - **Alternativas consideradas:** revocar tokens con una blacklist en memoria; revocarlos con un token store persistente y limpieza de expirados.
 - **Justificación:** preserva contratos y comportamiento observado, y evita ampliar el alcance aprobado con almacenamiento de tokens. T-09 ya contemplaba documentar la no revocación como camino por defecto.
 - **Consecuencias:** T-09 puede ejecutarse: quitar el `HttpSecurity` inútil de `AuthServiceImpl`, documentar el comportamiento real en el README y añadir el test de login→logout→reutilización. Cualquier revocación futura requiere una decisión de almacenamiento y una tarea nueva. No se cambian DTOs, endpoints, códigos de respuesta ni lógica de negocio.
+
+### A-10 — Acceso a analítica restringido a `ADMIN` (D4)
+
+- **Decisión:** `/api/analytics/**` exige la autoridad `analytics:read`, asignada exclusivamente al rol `ADMIN`. `CUSTOMER` no recibe ese permiso, por lo que las peticiones anónimas y las de `CUSTOMER` dejan de estar autorizadas.
+- **Alternativas consideradas:** conservar `permitAll()`; exigir solo autenticación (`isAuthenticated()`); conceder `analytics:read` también a `CUSTOMER`.
+- **Justificación:** los endpoints publican ingresos agregados y distribución de categorías, información de negocio que no debe ser pública; el consumidor web puede adaptarse enviando credenciales de administrador. Se preserva el menor privilegio definido en A-06 para `CUSTOMER`.
+- **Consecuencias:** T-10 crea una migración `V3` con el permiso y su asignación a `ADMIN` (11 → 12 permisos y 16 → 17 asignaciones), sustituye los tres `@PreAuthorize("permitAll()")` por `hasAuthority('analytics:read')` y actualiza `SeedEssentialDataTest`. `WebSecurity` y su `anyRequest().permitAll()` no cambian: la restricción se aplica por seguridad de método. Hay que verificar 401 para petición anónima, 403 para `CUSTOMER` autenticado y 200 para `ADMIN`. El cliente Angular que consume métricas deberá ajustarse fuera de este repositorio. No se cambian rutas, DTOs ni códigos de respuesta.
+
+### A-11 — Definición coherente de métricas de analítica (D5)
+
+- **Decisión:** las tres métricas usan solo carritos con `completed=true`, interpretados como carritos cerrados por el pago simulado y **no como pagos reales**. Ingresos: `SUM(ci.quantity * p.price)` agrupado por `YEAR` y `MONTH`, con `year` añadido a `MonthlyRevenueDto`. Top productos: `SUM(ci.quantity)`. Distribución por categorías: `SUM(ci.quantity)` en lugar de `COUNT(ci)`. Las cifras se documentan como una aproximación basada en carritos; se conservan las claves JSON `productName`, `totalSold` y `count` sin renombrarlas.
+- **Alternativas consideradas:** mantener la mezcla actual (ingresos completados, top y categorías con todos los carritos); incluir carritos activos en todas las métricas; contar filas de `cart_item` por categoría; renombrar `totalSold` a `totalAdded`.
+- **Justificación:** no hay pasarela de pago ni entidad `Order` (A-03), y `completed=true` lo fija `/api/cart/pay/{userId}`; es la aproximación más cercana a una compra disponible y permite un único criterio en las tres consultas. Agrupar por año evita mezclar el mismo mes de ejercicios distintos. Conservar las claves evita romper al consumidor actual.
+- **Consecuencias:** T-10 ajusta `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, las expectativas de `AnalyticsRepositoryTest` y añade cobertura de servicio y seguridad. El campo `year` es aditivo en v1; **D6 sigue pendiente** para el resto de contratos (`producId`, formatos de éxito y posible envelope). Las listas vacías siguen traduciéndose en 404 mediante `AnalyticsDataNotFoundException`, caso más frecuente al filtrar por completados. README se actualizará al implementar T-10, no en esta sesión de decisión.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
@@ -134,8 +148,8 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D1 | ¿La cantidad al añadir un producto existente debe sobrescribirse o acumularse? | Conservar `setQuantity(quantity)`; acumular `getQuantity() + quantity` | Conservar hasta confirmar con el consumidor; el commit `2e187bc` fue deliberado | T-11 solo renombra helpers; queda test de caracterización | Pendiente |
 | D2 | ¿`/api/cart/pay/{userId}` es un checkout simulado o debe integrar pasarela/órdenes? | Mantener cierre de carrito + nuevo carrito; añadir pasarela y `Order` | Mantener simulado; no hay evidencia ni dependencia de pagos | T-11 documenta el pago como simulado | Pendiente |
 | D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Resuelta por A-06 | T-05 ya puede definir asignaciones definitivas | Resuelta el 2026-11-28 |
-| D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad | Mantener `permitAll()` hasta confirmar, por evidencia de consumo frontend | T-10 conserva visibilidad actual | Pendiente |
-| D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Unificar todas las métricas bajo `completed=true` y definir categorías por unidades; no aplicar sin aprobación | T-10 documenta la inconsistencia actual | Pendiente |
+| D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad; exigir solo autenticación | Resuelta por A-10 | T-10 añade `analytics:read` solo para `ADMIN` | Resuelta el 2026-11-28 |
+| D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Resuelta por A-11 | T-10 unifica criterios, añade año y documenta la aproximación | Resuelta el 2026-11-28 |
 | D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
@@ -152,3 +166,5 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D8: conservar el bloqueo de `ADMIN` en el registro público. Se registra como A-07; D8 pasa a estado resuelta. |
 | 2026-11-28 | El usuario aprueba D7: mover `/api/contar-lineas*` a los perfiles `dev`/`metrics`, sabiendo que el cliente web se ajustará después. Se registra como A-08; D7 pasa a estado resuelta. |
 | 2026-11-28 | El usuario aprueba D9: logout sin revocación; el JWT sigue vigente hasta expirar y no se añade token store. Se registra como A-09; D9 pasa a estado resuelta. Sin cambios de código. |
+| 2026-11-28 | El usuario aprueba D4: `/api/analytics/**` exige `analytics:read` solo para `ADMIN`. Se registra como A-10; D4 pasa a estado resuelta. Sin cambios de código. |
+| 2026-11-28 | El usuario aprueba D5: todas las métricas usan carritos completados como aproximación, ingresos por mes/año y categorías por unidades, conservando las claves JSON. Se registra como A-11; D5 pasa a estado resuelta. D6 sigue pendiente. Sin cambios de código. |
