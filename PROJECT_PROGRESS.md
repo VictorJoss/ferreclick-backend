@@ -10,19 +10,19 @@
 |---|---|
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
-| Fase actual | Fase 3 — API |
-| Estado de la fase actual | Pendiente (0/1 tareas) |
-| Progreso global | 12/17 tareas completadas |
-| Ejecución en esta sesión | D6 resuelta como A-17; A-18 revisada a CORS fail-closed en `prod` y A-19 registrada para T-13. Solo documentación, sin código ni commit |
+| Fase actual | Fase 4 — Portabilidad |
+| Estado de la fase actual | Pendiente (0/2 tareas) |
+| Progreso global | 13/17 tareas completadas |
+| Ejecución en esta sesión | T-13 implementada, verificada y commiteada como `f421595` en `feature/t13-api-openapi-cors`: OpenAPI con Bearer JWT, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. Fusión en `main` pendiente |
 
-T-01 a T-12 quedan completadas. T-13..T-17 siguen **Pendientes**. T-13 ya no está bloqueada: D6 se resolvió como A-17 y A-18/A-19 fijan CORS y Swagger. T-18, T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-13 quedan completadas. T-14..T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18, T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno derivado de T-12: quedó completada, verificada, commiteada como `1132f99` y fusionada en `main`. D11-D13 se aplicaron como A-14/A-15/A-16.
-- Ninguno derivado de las decisiones de T-13: D6 quedó resuelta como A-17 y A-18/A-19 cubren CORS y Swagger. T-13 puede ejecutarse sin cambiar contratos de v1; T-20 queda como propuesta separada para V2.
+- Ninguno derivado de T-13: quedó completada y verificada en `feature/t13-api-openapi-cors`, sin commit ni fusión. A-17/A-18/A-19 se aplicaron sin cambiar contratos de v1.
+- Ninguna decisión nueva: D10 sigue pendiente para una tarea futura y T-20 continúa como propuesta separada para V2.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
@@ -37,9 +37,9 @@ T-01 a T-12 quedan completadas. T-13..T-17 siguen **Pendientes**. T-13 ya no est
 | D2 — Pago simulado o real | T-11 | Resuelta como A-13: se mantiene el cierre de carrito actual |
 | D4 — Visibilidad de analítica | T-10 | Resuelta como A-10: `analytics:read` solo para `ADMIN` |
 | D5 — Definición de métricas | T-10 | Resuelta como A-11: completados, mes/año y unidades |
-| D6 — Contratos de respuesta | T-13 | Resuelta como A-17: conservar v1; estandarizar en V2 (T-20 propuesta) |
-| A-18 — CORS (decisión nueva, revisada) | T-13 | `CORS_ALLOWED_ORIGINS` por lista separada por comas; default `http://localhost:4200` en `dev`/`test`; `prod` sin default y sin `*`; `Authorization`/`Content-Type` explícitos y `Location` expuesto |
-| A-19 — Swagger (decisión nueva) | T-13 | Público por ahora, sin restricción por perfil |
+| D6 — Contratos de respuesta | T-13 | Aplicada como A-17: v1 documentado en OpenAPI sin cambios; V2 queda como T-20 propuesta |
+| A-18 — CORS (decisión nueva, revisada) | T-13 | Aplicada: `CORS_ALLOWED_ORIGINS` por lista separada por comas; default `http://localhost:4200` en `dev`/`test`; `prod` sin default y sin `*`; `Authorization`/`Content-Type` explícitos y `Location` expuesto |
+| A-19 — Swagger (decisión nueva) | T-13 | Aplicada: público por ahora, sin restricción por perfil |
 | D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
 | D10 — Carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente: hoy solo es una convención del servicio, sin constraint en `V1` |
 | D11 — Limpieza de fila `Image` | T-12 | Resuelta como A-14: borrar en borrado y reemplazo |
@@ -56,7 +56,7 @@ D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT,
 
 D4 quedó resuelta el 2026-11-28 como A-10: `/api/analytics/**` exige `analytics:read`, permiso nuevo que solo se asigna a `ADMIN`. T-10 lo añadió en `V3`, cambió los `@PreAuthorize` y verificó 401/403/200. El consumidor web deberá ajustarse fuera de este repositorio.
 
-D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos completados como aproximación basada en carritos, ingresos agrupados por mes/año y categorías por unidades, manteniendo las claves JSON. D6 continúa pendiente para el resto de contratos.
+D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos completados como aproximación basada en carritos, ingresos agrupados por mes/año y categorías por unidades, manteniendo las claves JSON. D6 quedó resuelta después como A-17, aplicada en T-13.
 
 D1 quedó resuelta el 2026-11-28 como A-12: se conserva la sobrescritura de cantidad con `setQuantity(quantity)`. T-11 mantendrá el test de caracterización y no cambiará DTOs ni respuestas.
 
@@ -84,7 +84,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
 | T-11 | 2 | P1 | Completada | Sin push; D10 fuera de alcance |
 | T-12 | 2 | P2 | Completada | Commit `1132f99`, fusión autorizada, sin push; sin MySQL ni Cloudinary reales |
-| T-13 | 3 | P2 | Pendiente | A-17/A-18/A-19 registradas; sin bloqueo |
+| T-13 | 3 | P2 | Completada | Commit `f421595`; A-17/A-18/A-19 aplicadas |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
@@ -102,17 +102,17 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
 | 2 | Correcciones | 0 | 0 | 6 |
-| 3 | API | 1 | 0 | 0 |
+| 3 | API | 0 | 0 | 1 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **5** | **0** | **12** |
+| **Total** |  | **4** | **0** | **13** |
 
 T-18, T-19 y T-20 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La tarea a ejecutar es **T-13 — Contratos, OpenAPI y CORS** (P2, Fase 3), ya desbloqueada por A-17/A-18/A-19 y coherente con el orden de fases. **T-14 — Dockerfile multi-stage** (P1, Fase 4) también está desbloqueada por dependencias, pero corresponde a la fase siguiente. D10 continúa pendiente para una tarea futura; T-20 es la propuesta de estandarización en V2 y requiere aprobación y definición de contrato.
+La tarea a ejecutar es **T-14 — Dockerfile multi-stage** (P1, Fase 4), desbloqueada por T-02 y coherente con el orden de fases. **T-15 — Docker Compose y variables** depende además de T-04, T-05 y T-07, ya completadas, pero debe ejecutarse después de T-14. D10 continúa pendiente para una tarea futura; T-18, T-19 y T-20 siguen como propuestas no aprobadas.
 
 ## Registro de ejecución
 
@@ -262,6 +262,17 @@ La tarea a ejecutar es **T-13 — Contratos, OpenAPI y CORS** (P2, Fase 3), ya d
 - **Resultado:** T-13 queda desbloqueada y con criterios de aceptación actualizados: OpenAPI con esquema Bearer, documentación de irregularidades de v1, CORS parametrizado y Swagger público. No se cambia `producId`, ningún código de respuesta ni la serialización de páginas.
 - **Pendientes/bloqueos:** D10 sigue pendiente; T-18, T-19 y T-20 son propuestas no aprobadas. Los orígenes reales de CORS no están disponibles, pero `prod` ya no puede arrancar con comodín: T-13 deberá exigir `CORS_ALLOWED_ORIGINS` y los despliegues tendrán que definirlo. `dev`/`test` conservan `http://localhost:4200` para no romper al consumidor conocido ni los tests. No se hizo commit ni push.
 
+### T-13 — Contratos, OpenAPI y CORS
+
+- **Estado:** completada, verificada y commiteada; fusión en `main` pendiente.
+- **Rama:** `feature/t13-api-openapi-cors` (creada desde `main` en `9a3870a`).
+- **Commit:** `f421595` — `feat(api): add OpenAPI and configurable CORS`.
+- **Cambios realizados:** añadida la dependencia `springdoc-openapi-starter-webmvc-ui` 2.6.0 y `OpenApiConfig` con el esquema `bearerAuth`, versión `v1` y descripción explícita de las irregularidades conservadas del contrato v1. CORS se externalizó a `app.cors.allowed-origins` con `CORS_ALLOWED_ORIGINS`: default `http://localhost:4200` en `dev`/`test`, variable obligatoria en `prod` y arranque fallido si falta o contiene `*`. Se conservaron métodos, headers declarados, `Location` expuesto y `allowCredentials=false`. Se retiró la configuración CORS embebida en `FerreclickBackendApplication` y el `@CrossOrigin` fijo de `FileController` para que toda la API use la configuración global. README actualizado con OpenAPI, CORS y contrato v1.
+- **Archivos afectados:** `pom.xml`, `FerreclickBackendApplication.java`, `FileController.java`, `application-dev.properties`, `application-prod.properties`, `application-test.properties`, `README.md`; nuevos `config/CorsProperties.java`, `config/CorsConfig.java`, `config/OpenApiConfig.java` y tests `config/CorsConfigValidationTest.java`, `config/CorsConfigTest.java`, `config/OpenApiAvailabilityTest.java`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=CorsConfigValidationTest,CorsConfigTest,OpenApiAvailabilityTest test` (7 tests, tras corregir dos fallos de los tests nuevos por excepción envuelta y registro del controlador de prueba) y `env -u ... bash ./mvnw -B -ntp clean verify` (84 tests), sin MySQL, Cloudinary ni variables de entorno. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 84 tests, 0 fallos, 0 errores, 0 omitidos. Los tests confirman rechazo de orígenes ausentes y de `*` en `prod`, aceptación de lista por comas, preflight con orígenes/métodos/headers esperados, `Location` expuesto, `/v3/api-docs` público con el esquema Bearer y rutas representativas, y `/swagger-ui/index.html` accesible sin autenticación. No hay regresiones en caracterización, analítica, seed ni contexto. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
+- **Pendientes/bloqueos:** no se dispone de MySQL real ni se realizó arranque manual con `dev`/`prod`; la verificación quedó cubierta por tests herméticos y la revisión del JSON generado por `/v3/api-docs` en el test de contexto. Los despliegues deberán definir `CORS_ALLOWED_ORIGINS`. No se cambiaron `producId`, códigos, formatos ni paginación de v1. Commit `f421595` en la rama de trabajo; fusión pendiente y sin push. D10, T-18, T-19 y T-20 siguen sin aprobación.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -290,3 +301,4 @@ La tarea a ejecutar es **T-13 — Contratos, OpenAPI y CORS** (P2, Fase 3), ya d
 | 2026-11-28 | T-12 completada en `fix/t12-ciclo-vida-imagenes` (`1132f99`): limpieza de filas `Image` por URL exacta, borrado remoto antes de tocar BD y parser de `publicId` con versión, transformación, firma y fallo explícito. `clean verify` con 77 tests en verde y sin secretos. Fusión en `main` autorizada, sin push; fase 2 completada. |
 | 2026-11-28 | D6 resuelta por el usuario como A-17: conservar contratos v1 y estandarizar en V2 como tarea separada (T-20 propuesta). Se registran A-18 (CORS parametrizado por entorno) y A-19 (Swagger público por ahora). Solo documentación en `docs/t13-decisiones`; T-13 queda desbloqueada, sin código ni commit. |
 | 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*` por fail-open; `dev`/`test` usan `http://localhost:4200` y `prod` exige `CORS_ALLOWED_ORIGINS` sin comodín. Se actualizan `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md` y `PROJECT_AUDIT.md`; sin código ni commit. |
+| 2026-11-28 | T-13 completada en `feature/t13-api-openapi-cors` (`f421595`): springdoc con esquema Bearer, Swagger público, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. `clean verify` con 84 tests en verde y sin secretos. Fusión pendiente; fase 3 completada. |
