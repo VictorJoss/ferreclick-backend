@@ -45,7 +45,7 @@ En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`. En este checkout `mvnw` tie
 
 ### Perfil `dev`
 
-La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql` y `V2__seed_essential_data.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1, no reaplica el esquema y siembra roles y permisos de forma idempotente.
+La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1, no reaplica el esquema y siembra roles y permisos de forma idempotente.
 
 Variables de entorno obligatorias, sin valores por defecto:
 
@@ -78,13 +78,13 @@ También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API
 
 Los endpoints `/api/contar-lineas*` solo se registran en los perfiles `dev` y `metrics` (decisión A-08); por tanto, `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH` no son necesarios en `prod`. Si se activa `metrics`, esas dos rutas deben proporcionarse externamente porque no existe `application-metrics.properties`. El cliente web que los consumía debe ajustarse fuera de este repositorio.
 
-El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2` o la base existente y las entidades impide el arranque.
+El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2`, `V3` o la base existente y las entidades impide el arranque.
 
 Para ejecutar en local, exporta las variables en la shell o configúralas en el IDE. El archivo `.env` está ignorado por Git y no se carga automáticamente con `./mvnw`; en Compose se inyectará mediante `env_file` en T-15.
 
 ### Perfil `test`
 
-Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql` y `V2__seed_essential_data.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
 
 ## Arquitectura
 
@@ -104,18 +104,20 @@ El flujo es `web/controller` → interfaces de servicio → `service/impl` → r
 | Productos | `GET/POST/PUT /api/products`, `GET /api/products/{id}`, `GET /api/products/category/{categoryId}`, `DELETE /api/products/{productId}` |
 | Categorías | `GET/POST/PUT /api/product-categories`, `GET /api/product-categories/{id}`, `DELETE /api/product-categories/{categoryId}` |
 | Carrito | `POST /api/cart/add-product`, `GET /api/cart/{userId}`, `DELETE /api/cart/remove-product/{userId}/{productId}`, `DELETE /api/cart/remove-product/all/{userId}`, `POST /api/cart/pay/{userId}` |
-| Analítica | `GET /api/analytics/monthly-revenue`, `GET /api/analytics/top-products`, `GET /api/analytics/category-distribution` |
+| Analítica (solo `ADMIN`) | `GET /api/analytics/monthly-revenue`, `GET /api/analytics/top-products`, `GET /api/analytics/category-distribution` |
 | Métricas de archivos | `GET /api/contar-lineas`, `GET /api/contar-lineas-java` |
 
 La creación y actualización de productos usan `multipart/form-data` con un campo `image` de tipo `MultipartFile`, no JSON. Los listados de productos usan los parámetros `page` y `size`.
 
+`/api/analytics/**` exige la autoridad `analytics:read`, asignada solo a `ADMIN` por `V3`: una petición anónima devuelve `401`, una de `CUSTOMER` devuelve `403` y una de `ADMIN` devuelve `200`. Las tres métricas usan solo carritos con `completed=true` como aproximación a compras; no representan pagos reales. Ingresos se agrupan por año y mes e incluyen el campo aditivo `year`; top productos y categorías suman unidades. Si no hay datos, se mantiene el `404` de `AnalyticsDataNotFoundException`.
+
 ## Estado conocido y limitaciones
 
 - El esquema se crea con la migración `V1__baseline.sql` de Flyway. `dev` mantiene `ddl-auto=update` durante la transición; `prod` y `test` usan `validate`. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica `V1`.
-- Los roles `CUSTOMER` y `ADMIN` y los 11 permisos usados en `@PreAuthorize` se siembran con `V2__seed_essential_data.sql` según la matriz A-06. `CUSTOMER` recibe 5 permisos y `ADMIN` 11; no se crean usuarios y el registro público sigue rechazando `ADMIN`.
+- Los roles `CUSTOMER` y `ADMIN` y los 12 permisos usados en `@PreAuthorize` se siembran con `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql` según las decisiones A-06 y A-10. `CUSTOMER` recibe 5 permisos y `ADMIN` 12; `analytics:read` solo se asigna a `ADMIN`. No se crean usuarios y el registro público sigue rechazando `ADMIN`.
 - Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización, `FlywayBaselineTest` y `SeedEssentialDataTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
-- Las métricas de analítica son inconsistentes: los ingresos filtran carritos completados y agrupan solo por mes, mientras que los top productos/categorías incluyen carritos activos.
+- Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es un campo aditivo autorizado, pero el resto de contratos de respuesta siguen sujetos a D6.
 - La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.
 - Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes.
 

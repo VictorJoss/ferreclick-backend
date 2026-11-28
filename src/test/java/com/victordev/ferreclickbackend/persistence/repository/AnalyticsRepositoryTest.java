@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * Congela el resultado de las consultas JPQL de analítica con un dataset conocido.
- * Las inconsistencias heredadas se documentan aquí; su corrección depende de T-10 y D4/D5.
+ * Las tres métricas usan solo carritos completados según A-11.
  */
 @DataJpaTest
 @ActiveProfiles("test")
@@ -80,33 +80,35 @@ class AnalyticsRepositoryTest {
     }
 
     @Test
-    @DisplayName("Los ingresos usan solo carritos completados y agrupan por mes sin distinguir el año")
-    void monthlyRevenueUsesCompletedCartsAndGroupsByMonthOnly() {
+    @DisplayName("Los ingresos usan solo carritos completados y agrupan por año y mes")
+    void monthlyRevenueUsesCompletedCartsAndGroupsByYearAndMonth() {
         List<Object[]> rows = analyticsRepository.findMonthlyRevenue();
 
         assertThat(rows)
-                .extracting(row -> ((Number) row[0]).intValue(), row -> ((Number) row[1]).doubleValue())
-                .containsExactlyInAnyOrder(tuple(1, 30.0), tuple(2, 15.0));
+                .extracting(row -> ((Number) row[0]).intValue(), row -> ((Number) row[1]).intValue(),
+                        row -> ((Number) row[2]).doubleValue())
+                .containsExactlyInAnyOrder(
+                        tuple(2024, 1, 20.0), tuple(2024, 2, 15.0), tuple(2025, 1, 10.0));
     }
 
     @Test
-    @DisplayName("Los productos más añadidos suman unidades de carritos completados y activos")
-    void topProductsIncludeCompletedAndActiveCarts() {
+    @DisplayName("Los productos más añadidos suman unidades de carritos completados")
+    void topProductsUseCompletedCartsAndSumQuantities() {
         List<Object[]> rows = analyticsRepository.findMostAddedProductsToCart();
 
         assertThat(rows)
                 .extracting(row -> (String) row[0], row -> ((Number) row[1]).longValue())
-                .containsExactly(tuple("Martillo", 8L), tuple("Destornillador", 7L));
+                .containsExactlyInAnyOrder(tuple("Martillo", 3L), tuple("Destornillador", 3L));
     }
 
     @Test
-    @DisplayName("La distribución por categorías cuenta filas y también incluye carritos activos")
-    void categoryDistributionCountsCartItemRowsFromCompletedAndActiveCarts() {
+    @DisplayName("La distribución por categorías suma unidades de carritos completados")
+    void categoryDistributionUsesCompletedCartsAndSumQuantities() {
         List<Object[]> rows = analyticsRepository.findMostAddedCategoriesToCart();
 
         assertThat(rows)
                 .extracting(row -> (String) row[0], row -> ((Number) row[1]).longValue())
-                .containsExactly(tuple("Herramientas", 5L), tuple("Manuales", 2L));
+                .containsExactlyInAnyOrder(tuple("Herramientas", 6L), tuple("Manuales", 3L));
     }
 
     private ProductCategory category(String name) {

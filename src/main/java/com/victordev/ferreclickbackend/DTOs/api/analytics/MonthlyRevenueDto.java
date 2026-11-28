@@ -13,11 +13,15 @@ import lombok.Setter;
 public class MonthlyRevenueDto {
 
     /**
+     * Año al que corresponde el ingreso.
+     */
+    private Integer year;
+    /**
      * Mes al que corresponde el ingreso.
      */
     private Integer month;
     /**
-     * Año al que corresponde el ingreso.
+     * Ingreso total del mes.
      */
     private Double revenue;
 }

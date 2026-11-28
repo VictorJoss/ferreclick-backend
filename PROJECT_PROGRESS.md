@@ -11,18 +11,18 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | En curso (3/6 tareas completadas) |
-| Progreso global | 9/17 tareas completadas |
-| Ejecución en esta sesión | D4 y D5 resueltas como A-10 y A-11; solo documentación de proceso, sin cambios de código |
+| Estado de la fase actual | En curso (4/6 tareas completadas) |
+| Progreso global | 10/17 tareas completadas |
+| Ejecución en esta sesión | T-10 implementada y verificada; cambios sin commit ni fusión a la espera de autorización |
 
-T-01 a T-09 quedan completadas. T-10..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-10 quedan completadas. T-11..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
 - Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
-- T-10 ya no está bloqueada por decisiones: D4 y D5 quedaron resueltas como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impide el campo aditivo `year`.
+- T-10 quedó implementada y verificada sin bloqueos: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -64,7 +64,7 @@ D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos com
 | T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
 | T-08 | 2 | P1 | Completada | Sin push |
 | T-09 | 2 | P1 | Completada | Sin push |
-| T-10 | 2 | P1 | Pendiente | Sin bloqueo de decisión; D6 para contratos generales |
+| T-10 | 2 | P1 | Completada | Sin commit; D6 sigue pendiente para contratos generales |
 | T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
 | T-12 | 2 | P2 | Pendiente | Ninguno |
 | T-13 | 3 | P2 | Pendiente | D6 |
@@ -83,18 +83,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 2 | 0 | 3 |
+| 2 | Correcciones | 1 | 0 | 4 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **7** | **0** | **9** |
+| **Total** |  | **6** | **0** | **10** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La siguiente tarea prioritaria es **T-10 — Consistencia de analítica**, ya desbloqueada por A-10 y A-11. T-11 sigue condicionada por D1/D2 y T-12 por el criterio de borrado de la fila `Image`; D6 continúa pendiente para T-13. Esta sesión solo registró decisiones: el código y el README se modificarán al ejecutar T-10.
+La siguiente tarea prioritaria es **T-12 — Borrado de imagen**, una vez confirmado el criterio de borrado de la fila `Image`. T-11 sigue condicionada por D1/D2 y D6 continúa pendiente para T-13. T-10 quedó verificada en la rama `feature/t10-consistencia-analitica`, pero sus cambios aún no se han commiteado ni fusionado.
 
 ## Registro de ejecución
 
@@ -199,6 +199,17 @@ La siguiente tarea prioritaria es **T-10 — Consistencia de analítica**, ya de
 - **Commits:** `5964054` — `fix: make logout clear local context without revoking JWT` (implementación, tests y README); este registro de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
 - **Pendientes/bloqueos:** ninguno derivado de esta tarea. Sin cambios de contrato ni decisiones nuevas.
 
+### T-10 — Consistencia de analítica
+
+- **Estado:** completada y verificada; pendiente de autorización para commit, fusión y push.
+- **Rama:** `feature/t10-consistencia-analitica` (creada desde `main` en `07348ef`, con `origin/main` sin cambios nuevos tras `git fetch`).
+- **Cambios realizados:** los tres endpoints de `/api/analytics/**` exigen `hasAuthority('analytics:read')` según A-10. `V3__seed_analytics_read_permission.sql` siembra ese permiso de forma idempotente y lo asigna solo a `ADMIN`. Las consultas usan carritos `completed=true`: ingresos agrupados por `YEAR`/`MONTH`, top productos y categorías con `SUM(quantity)`, conservando `productName`, `totalSold` y `count`. `MonthlyRevenueDto` añade el campo aditivo `year`. `AnalyticsServiceImpl` mapea año, mes e importe y preserva `AnalyticsDataNotFoundException` para no convertir el `404` en un `500`. Para cumplir el `401` exigido para peticiones anónimas, `GlobalExceptionHandler` distingue el rechazo anónimo en analítica y mantiene `403` para usuarios autenticados y para el resto de endpoints. README actualizado con la migración, el acceso y la definición de métricas.
+- **Archivos afectados:** `AnalyticsController`, `AnalyticsRepository`, `AnalyticsServiceImpl`, `MonthlyRevenueDto`, `GlobalExceptionHandler`, `V3__seed_analytics_read_permission.sql` (nuevo), `README.md`; tests `AnalyticsRepositoryTest`, `SeedEssentialDataTest`, `GlobalExceptionHandlerTest`, `AnalyticsServiceImplTest` (nuevo) y `AnalyticsAccessTest` (nuevo). Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AnalyticsRepositoryTest,AnalyticsServiceImplTest,AnalyticsAccessTest,SeedEssentialDataTest,GlobalExceptionHandlerTest test` (24 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (61 tests), con las ocho variables externas eliminadas del entorno. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 61 tests, 0 fallos, 0 errores, 0 omitidos. El test de acceso confirma 401 anónimo, 403 `CUSTOMER` y 200 `ADMIN` con el cuerpo acordado; el test de repositorio confirma `(2024,1,20.0)`, `(2024,2,15.0)` y `(2025,1,10.0)`, además de 3 unidades por producto y 6/3 por categoría. El test de seed confirma 12 permisos, 17 asignaciones, `analytics:read` solo para `ADMIN` y la idempotencia de `V2`/`V3`.
+- **Commits:** ninguno. No se hicieron merges ni pushes; los cambios siguen en el árbol de trabajo de la rama indicada.
+- **Pendientes/bloqueos:** la validación se realizó solo con H2 y `ddl-auto=validate`; no hay MySQL real en este entorno. El consumidor Angular debe ajustarse fuera de este repositorio por A-10. D6 permanece sin resolver para cualquier cambio de contrato adicional; `year` es el único campo aditivo autorizado.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -219,3 +230,4 @@ La siguiente tarea prioritaria es **T-10 — Consistencia de analítica**, ya de
 | 2026-11-28 | D9 resuelta por el usuario como A-09: logout sin revocación, sin token store; T-09 quedó desbloqueada. Solo documentación, sin cambios de código. |
 | 2026-11-28 | T-09 completada en `fix/t09-logout-real-behavior` (`5964054`): logout sin `HttpSecurity`, limpieza del contexto local y test de reutilización del JWT. `clean verify` con 51 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 3/6. |
 | 2026-11-28 | D4 y D5 resueltas como A-10 y A-11: analítica solo para `ADMIN` con `analytics:read` en `V3`, y métricas basadas en carritos completados con ingresos por mes/año y categorías por unidades. Solo documentación de proceso en `docs/d4-d5-analytics-decisions`, sin cambios de código; commiteada y fusionada en `main` con `--ff-only`, sin push. T-10 queda desbloqueada. |
+| 2026-11-28 | T-10 completada en `feature/t10-consistencia-analitica`: `analytics:read` restringe la analítica a `ADMIN`, `V3` siembra el permiso y las métricas usan carritos completados con `year` aditivo. `clean verify` con 61 tests en verde y sin secretos. Sin commit, fusión ni push. Fase 2: 4/6. |

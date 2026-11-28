@@ -42,7 +42,7 @@ class SeedEssentialDataTest {
     private static final List<String> ADMIN_PERMISSIONS = List.of(
             "user:read", "cart:add-product", "cart:read", "cart:remove-product", "cart:pay",
             "product:create", "product:update", "product:delete",
-            "category:create", "category:update", "category:delete"
+            "category:create", "category:update", "category:delete", "analytics:read"
     );
 
     @MockBean
@@ -62,26 +62,36 @@ class SeedEssentialDataTest {
     void seedsRolesPermissionsAndAssignmentsExactlyOnce() {
         assertEquals(1, count("select count(*) from \"flyway_schema_history\" " +
                 "where \"version\" = '2' and \"success\" = true"));
+        assertEquals(1, count("select count(*) from \"flyway_schema_history\" " +
+                "where \"version\" = '3' and \"success\" = true"));
         assertEquals(2, count("select count(*) from role"));
-        assertEquals(11, count("select count(*) from permission"));
-        assertEquals(16, count("select count(*) from role_permission"));
+        assertEquals(12, count("select count(*) from permission"));
+        assertEquals(17, count("select count(*) from role_permission"));
 
         assertThat(permissionsOf("CUSTOMER")).containsExactlyInAnyOrderElementsOf(CUSTOMER_PERMISSIONS);
         assertThat(permissionsOf("ADMIN")).containsExactlyInAnyOrderElementsOf(ADMIN_PERMISSIONS);
         assertThat(permissionsOf("CUSTOMER")).hasSize(5);
-        assertThat(permissionsOf("ADMIN")).hasSize(11);
+        assertThat(permissionsOf("ADMIN")).hasSize(12);
     }
 
     @Test
-    @DisplayName("Reejecutar V2 sobre datos existentes no duplica filas")
+    @DisplayName("Reejecutar V2 y V3 sobre datos existentes no duplica filas")
     void seedIsIdempotentOnExistingData() throws Exception {
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
-                new ClassPathResource("db/migration/V2__seed_essential_data.sql"));
+                new ClassPathResource("db/migration/V2__seed_essential_data.sql"),
+                new ClassPathResource("db/migration/V3__seed_analytics_read_permission.sql"));
         populator.execute(jdbcTemplate.getDataSource());
 
         assertEquals(2, count("select count(*) from role"));
-        assertEquals(11, count("select count(*) from permission"));
-        assertEquals(16, count("select count(*) from role_permission"));
+        assertEquals(12, count("select count(*) from permission"));
+        assertEquals(17, count("select count(*) from role_permission"));
+    }
+
+    @Test
+    @DisplayName("V3 asigna analytics:read solo al rol ADMIN")
+    void analyticsReadIsAssignedOnlyToAdmin() {
+        assertThat(permissionsOf("ADMIN")).contains("analytics:read");
+        assertThat(permissionsOf("CUSTOMER")).doesNotContain("analytics:read");
     }
 
     @Test

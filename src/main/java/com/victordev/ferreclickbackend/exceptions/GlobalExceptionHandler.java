@@ -13,9 +13,12 @@ import com.victordev.ferreclickbackend.DTOs.exception.support.ErrorResponse;
 import com.victordev.ferreclickbackend.exceptions.user.UserAlreadyExistsException;
 import com.victordev.ferreclickbackend.exceptions.user.UserNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.user.UserRegistrationException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,6 +31,8 @@ import java.util.stream.Collectors;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final String ANALYTICS_PATH_PREFIX = "/api/analytics/";
 
     /**
      * Metodo reutilizable para construir una respuesta de error.
@@ -172,8 +177,28 @@ public class GlobalExceptionHandler {
 // SECURITY EXCEPTIONS
 
     @ExceptionHandler(AuthorizationDeniedException.class)
-    public ResponseEntity<ErrorResponse> handleAuthorizationDeniedException(AuthorizationDeniedException ex) {
+    public ResponseEntity<ErrorResponse> handleAuthorizationDeniedException(AuthorizationDeniedException ex,
+                                                                            HttpServletRequest request) {
+        if (isAnonymousAnalyticsRequest(request)) {
+            return buildErrorResponse(HttpStatus.UNAUTHORIZED,
+                    "Full authentication is required to access this resource");
+        }
         return buildErrorResponse(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
+    private boolean isAnonymousAnalyticsRequest(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        if (!path.startsWith(ANALYTICS_PATH_PREFIX)) {
+            return false;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null
+                || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getPrincipal());
     }
 
     @ExceptionHandler(IllegalUserException.class)

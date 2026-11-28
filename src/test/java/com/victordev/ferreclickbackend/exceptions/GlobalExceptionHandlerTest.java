@@ -6,14 +6,23 @@ import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.product.ProductNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.security.IllegalUserException;
 import com.victordev.ferreclickbackend.exceptions.user.UserAlreadyExistsException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -91,6 +100,57 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertErrorBody(response, 400,
                 "name: must not be blank, email: must be a well-formed email address");
+    }
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    @DisplayName("Un rechazo anónimo en analítica se traduce a 401")
+    void anonymousAnalyticsDenialMapsToUnauthorized() {
+        SecurityContextHolder.clearContext();
+
+        ResponseEntity<ErrorResponse> response = handler.handleAuthorizationDeniedException(
+                new AuthorizationDeniedException("Access Denied", new AuthorizationDecision(false)), analyticsRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertErrorBody(response, 401, "Full authentication is required to access this resource");
+    }
+
+    @Test
+    @DisplayName("Un CUSTOMER autenticado se traduce a 403 en analítica")
+    void authenticatedAnalyticsDenialMapsToForbidden() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "customer", null, List.of(new SimpleGrantedAuthority("ROLE_CUSTOMER"))));
+
+        ResponseEntity<ErrorResponse> response = handler.handleAuthorizationDeniedException(
+                new AuthorizationDeniedException("Access Denied", new AuthorizationDecision(false)), analyticsRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertErrorBody(response, 403, "Access Denied");
+    }
+
+    @Test
+    @DisplayName("Un rechazo anónimo fuera de analítica conserva el 403 heredado")
+    void anonymousDenialOutsideAnalyticsRemainsForbidden() {
+        SecurityContextHolder.clearContext();
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/products");
+        request.setServletPath("/api/products");
+
+        ResponseEntity<ErrorResponse> response = handler.handleAuthorizationDeniedException(
+                new AuthorizationDeniedException("Access Denied", new AuthorizationDecision(false)), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertErrorBody(response, 403, "Access Denied");
+    }
+
+    private MockHttpServletRequest analyticsRequest() {
+        MockHttpServletRequest request =
+                new MockHttpServletRequest("GET", "/api/analytics/monthly-revenue");
+        request.setServletPath("/api/analytics/monthly-revenue");
+        return request;
     }
 
     private void assertErrorBody(ResponseEntity<ErrorResponse> response, int status, String message) {

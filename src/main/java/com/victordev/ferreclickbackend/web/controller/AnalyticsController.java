@@ -33,7 +33,7 @@ public class AnalyticsController {
      *
      * @return Lista de objetos `MonthlyRevenueDto` que representan los ingresos mensuales.
      */
-    @PreAuthorize("permitAll()")
+    @PreAuthorize("hasAuthority('analytics:read')")
     @GetMapping("/monthly-revenue")
     public ResponseEntity<List<MonthlyRevenueDto>> getMonthlyRevenue() {
         return ResponseEntity.ok(analyticsService.getMonthlyRevenue());
@@ -44,7 +44,7 @@ public class AnalyticsController {
      *
      * @return Lista de objetos `TopProductDto` que representan los productos más añadidos al carrito.
      */
-    @PreAuthorize("permitAll()")
+    @PreAuthorize("hasAuthority('analytics:read')")
     @GetMapping("/top-products")
     public ResponseEntity<List<TopProductDto>> getMostAddedProductsToCart() {
         return ResponseEntity.ok(analyticsService.getMostAddedProductsToCart());
@@ -55,7 +55,7 @@ public class AnalyticsController {
      *
      * @return Lista de objetos `CategoryDistributionDto` que representan las categorías más añadidas al carrito.
      */
-    @PreAuthorize("permitAll()")
+    @PreAuthorize("hasAuthority('analytics:read')")
     @GetMapping("/category-distribution")
     public ResponseEntity<List<CategoryDistributionDto>> getMostAddedCategoriesToCart() {
         return ResponseEntity.ok(analyticsService.getMostAddedCategoriesToCart());

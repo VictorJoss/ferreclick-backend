@@ -14,34 +14,39 @@ import java.util.List;
 public interface AnalyticsRepository extends JpaRepository<CartItem, Long> {
 
     /**
-     * Obtiene el total de ingresos mensuales.
-     * @return Lista de objetos que contienen el mes y el total de ingresos.
+     * Obtiene el total de ingresos de cada mes y año, usando solo carritos completados.
+     * @return Lista de objetos que contienen año, mes y total de ingresos.
      */
-    @Query("SELECT MONTH(c.createdDate) AS month, SUM(ci.quantity * p.price) AS revenue " +
+    @Query("SELECT YEAR(c.createdDate) AS year, MONTH(c.createdDate) AS month, " +
+            "SUM(ci.quantity * p.price) AS revenue " +
             "FROM CartItem ci JOIN ci.product p JOIN ci.cart c " +
             "WHERE c.completed = true " +
-            "GROUP BY MONTH(c.createdDate)")
+            "GROUP BY YEAR(c.createdDate), MONTH(c.createdDate) " +
+            "ORDER BY year, month")
     List<Object[]> findMonthlyRevenue();
 
     /**
-     * Obtiene los productos más añadidos al carrito.
-     * @return Lista de objetos que contienen el nombre del producto y la cantidad total añadida al carrito.
+     * Obtiene los productos más añadidos en carritos completados.
+     * @return Lista de objetos que contienen el nombre del producto y el total de unidades.
      */
     @Query("SELECT p.name, SUM(ci.quantity) AS totalSold " +
-            "FROM CartItem ci JOIN ci.product p " +
+            "FROM CartItem ci JOIN ci.product p JOIN ci.cart c " +
+            "WHERE c.completed = true " +
             "GROUP BY p.name ORDER BY totalSold DESC")
     List<Object[]> findMostAddedProductsToCart();
 
     /**
-     * Obtiene las categorías más añadidas al carrito.
-     * @return Lista de objetos que contienen el nombre de la categoría y la cantidad total añadida al carrito.
+     * Obtiene las categorías con más unidades en carritos completados.
+     * @return Lista de objetos que contienen el nombre de la categoría y el total de unidades.
      */
     @Query("""
-    SELECT pc.name AS categoryName, COUNT(ci) AS categoryCount
+    SELECT pc.name AS categoryName, SUM(ci.quantity) AS categoryCount
     FROM CartItem ci
+    JOIN ci.cart c
     JOIN ci.product p
     JOIN p.categories pc_p
     JOIN pc_p.category pc
+    WHERE c.completed = true
     GROUP BY pc.name
     ORDER BY categoryCount DESC
     """)
