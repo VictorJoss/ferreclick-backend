@@ -21,7 +21,7 @@ No hay Dockerfile, Docker Compose, CI, OpenAPI ni herramientas de migración en 
 
 ## Comandos
 
-En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`.
+En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`. En este checkout `mvnw` tiene modo `100644`, por lo que también puede invocarse como `bash ./mvnw` hasta corregir el permiso.
 
 ```bash
 # Arrancar con el perfil activo por defecto (dev)
@@ -74,6 +74,10 @@ También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API
 
 **Importante:** el perfil `prod` no define `cloudinary.folder`, aunque el servicio de imágenes lo necesita. Debe pasarse externamente, por ejemplo con `-Dcloudinary.folder=<carpeta>`. Además, la propiedad `spring.user.datasource.driver-class-name` no es la clave estándar de Spring Boot.
 
+### Perfil `test`
+
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, `ddl-auto=create-drop` y valores dummy para Cloudinary, rutas y JWT. El test de contexto mockea `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+
 ## Arquitectura
 
 El flujo es `web/controller` → interfaces de servicio → `service/impl` → repositorios JPA, con DTOs en el paquete `DTOs` (mayúscula) y utilidades de conversión en `utils/DtoConverter`.
@@ -101,7 +105,7 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 
 - El esquema se crea con `ddl-auto=update`. No hay Flyway, Liquibase ni migraciones versionadas.
 - No hay datos esenciales sembrados: una instalación nueva no crea `Role` ni `Permission`. El registro depende de que exista un rol y rechaza `ADMIN`; las autorizaciones dependen de permisos en base de datos.
-- El único test es `FerreclickBackendApplicationTests.contextLoads` y depende de MySQL y de las variables de entorno; todavía no es hermético.
+- El único test es `FerreclickBackendApplicationTests.contextLoads`; usa el perfil `test` con H2 y ya no depende de MySQL ni de variables de entorno. Todavía no hay tests de lógica de negocio.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son inconsistentes: los ingresos filtran carritos completados y agrupan solo por mes, mientras que los top productos/categorías incluyen carritos activos.
 - La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.
