@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 6 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 7 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3 y A-07 aprueba D8 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 8 | D1, D2, D4–D9; D9 formaliza la pregunta abierta en T-09 |
-| Decisiones pendientes resueltas | 1 | D3, aprobada como A-06 |
+| Decisiones pendientes | 7 | D1, D2, D4–D7 y D9; D9 formaliza la pregunta abierta en T-09 |
+| Decisiones pendientes resueltas | 2 | D3 aprobada como A-06; D8 aprobada como A-07 |
 
-Quedan pendientes D1, D2 y D4–D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D1, D2, D4–D7 y D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -57,6 +57,13 @@ Quedan pendientes D1, D2 y D4–D9. Las recomendaciones provisionales no son dec
 - **Alternativas consideradas:** `ADMIN` sin permisos de carrito; `CUSTOMER` sin `user:read`; matriz personalizada por endpoint.
 - **Justificación:** preserva el principio de menor privilegio para `CUSTOMER`, mantiene públicos los listados y detalles, y evita que `ADMIN` quede sin capacidades operativas al ser superconjunto de permisos existentes.
 - **Consecuencias:** T-05 puede sembrar `role_permission` con esta matriz exacta; no se modifican `@PreAuthorize`, contratos ni lógica de negocio. D8 sigue independiente: el registro público continúa rechazando `ADMIN` hasta que se decida lo contrario.
+
+### A-07 — Política de registro con rol `ADMIN` (D8)
+
+- **Decisión:** conservar el bloqueo actual: el registro público rechaza `ADMIN` en `EntityFinderServiceImpl.getRoleByName()`, y el error sigue envuelto como `UserRegistrationException` por `UserServiceImpl.registerUser()`.
+- **Alternativas consideradas:** permitir `ADMIN` desde el registro público; mantener el bloqueo y añadir un flujo protegido de creación controlada.
+- **Justificación:** preserva el comportamiento caracterizado en T-03 y evita que cualquier solicitante pueda autoasignarse privilegios administrativos. El flujo controlado sería funcionalidad nueva, fuera del alcance aprobado.
+- **Consecuencias:** T-05 siembra el rol `ADMIN` para la matriz de A-06 pero no crea usuarios administradores; T-11 mantiene la política heredada. La creación de administradores queda para manipulación controlada de datos o una tarea futura aprobada. No se cambian DTOs, endpoints ni tests de caracterización.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
@@ -117,7 +124,7 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Unificar todas las métricas bajo `completed=true` y definir categorías por unidades; no aplicar sin aprobación | T-10 documenta la inconsistencia actual | Pendiente |
 | D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Mantener con volúmenes opcionales en Compose; no eliminar sin confirmar consumo | T-15 configura rutas/volúmenes de forma conservadora | Pendiente |
-| D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Conservar bloqueo actual | T-05/T-11 mantienen la política heredada | Pendiente |
+| D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Documentar comportamiento actual y quitar `HttpSecurity` inútil; revocación sería tarea nueva | T-09 no puede definir comportamiento final | Pendiente |
 
 > D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8.
@@ -128,3 +135,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 |---|---|
 | 2026-11-28 | Aprobación del análisis y del plan. Se registran A-01..A-05, R-01..R-06 y D1–D9. No se resuelve ninguna decisión pendiente. |
 | 2026-11-28 | El usuario aprueba D3 con la matriz `CUSTOMER` 5 permisos / `ADMIN` 11 permisos. Se registra como A-06; D3 pasa a estado resuelta. |
+| 2026-11-28 | El usuario aprueba D8: conservar el bloqueo de `ADMIN` en el registro público. Se registra como A-07; D8 pasa a estado resuelta. |

@@ -202,7 +202,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 - **Descripción:** `V2__seed_essential_data.sql` con `CUSTOMER`, `ADMIN` y los permisos usados en `@PreAuthorize`: `user:read`, `product:create|update|delete`, `category:create|update|delete`, `cart:add-product|read|remove-product|pay`. Las asignaciones por rol se definen con D3. Sin datos ficticios.
 - **Prioridad:** P0. **Fase:** 1.
 - **Archivos:** `src/main/resources/db/migration/V2__seed_essential_data.sql`.
-- **Dependencias:** T-04; D3 resuelta en A-06. D8 puede afectar la política de roles.
+- **Dependencias:** T-04; D3 resuelta en A-06 y D8 resuelta en A-07. El seed incluye el rol `ADMIN` pero no crea usuarios administradores.
 - **Criterios de aceptación:** tras `flyway migrate` existe al menos un `CUSTOMER` con los permisos necesarios; registro y login funcionan.
 - **Verificación:** test de integración que registre un usuario `CUSTOMER` y consulte sus authorities.
 
@@ -262,7 +262,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 - **Descripción:** renombrar `isLegalUser` a `isDifferentUser` conservando la lógica, extraer un helper de propiedad en `CartServiceImpl` y, solo con D1/D2, cambiar la cantidad a acumulativa y añadir constraint de carrito activo único.
 - **Prioridad:** P1. **Fase:** 2.
 - **Archivos:** `IAuthService`, `AuthServiceImpl`, `CartServiceImpl`, migración si aplica, tests.
-- **Dependencias:** T-03, D1, D2. D8 puede afectar la política de roles.
+- **Dependencias:** T-03, D1, D2; D8 resuelta en A-07 conserva el bloqueo heredado de `ADMIN`.
 - **Criterios de aceptación:** sin decisión, comportamiento idéntico y tests en verde; con decisión, reglas nuevas cubiertas por tests.
 - **Verificación:** `./mvnw -Dtest=CartServiceImplTest test`.
 
@@ -371,7 +371,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3 quedó resuelta mediante A-06; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3 y D8 quedaron resueltas mediante A-06 y A-07; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -382,7 +382,7 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D5 | Definición de “top” y conteo de categorías | T-10 | Pendiente |
 | D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-15 | Pendiente |
-| D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Pendiente |
+| D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Pendiente |
 
 Hasta que se respondan, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.

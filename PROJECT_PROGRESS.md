@@ -13,7 +13,7 @@
 | Fase actual | Fase 1 — Base reproducible |
 | Estado de la fase actual | En curso (1/3 tareas) |
 | Progreso global | 4/17 tareas completadas |
-| Ejecución en esta sesión | D3 resuelta y documentada como A-06 en `docs/d3-permission-matrix`; sin cambios de código |
+| Ejecución en esta sesión | D8 resuelta y documentada como A-07 en `docs/d8-admin-registration-policy`; sin cambios de código |
 
 T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
@@ -21,7 +21,7 @@ T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobada
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-04; quedó verificada en verde, commiteada y fusionada en `main`. D3 quedó resuelta como A-06; T-05 sigue condicionada por D8 y T-06 depende de T-05.
+- Ninguno para T-04; quedó verificada en verde, commiteada y fusionada en `main`. D3 y D8 quedaron resueltas como A-06 y A-07; T-05 está desbloqueada y T-06 depende de T-05.
 - No hay servidor MySQL accesible en este entorno. `V1` se validó con H2 y `ddl-auto=validate`, pero no contra una copia de MySQL real; la limitación queda registrada en el historial de T-04.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -30,7 +30,6 @@ T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobada
 
 | Decisión | Tareas afectadas | Efecto |
 |---|---|---|
-| D8 — Política de registro con `ADMIN` | T-05, T-11 | Puede ajustar la política de roles del seed y del registro |
 | D9 — Logout con o sin revocación | T-09 | Define si se documenta como no revocable o se introduce token store |
 | D1 — Cantidad: sobrescribir o acumular | T-11 | Define si se conserva o cambia el comportamiento del commit `2e187bc` |
 | D2 — Pago simulado o real | T-11 | Define si se mantiene el cierre de carrito actual |
@@ -41,7 +40,9 @@ T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobada
 
 D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, no el arranque de Compose.
 
-D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN` 11. La matriz exacta está en `PROJECT_DECISIONS.md`; T-05 ya no depende de D3, aunque D8 puede afectar la política de roles.
+D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN` 11. La matriz exacta está en `PROJECT_DECISIONS.md`.
+
+D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazando `ADMIN`; el rol se siembra pero no se autoasigna. T-05 y T-11 conservan la política heredada.
 
 ## Tabla de tareas
 
@@ -51,13 +52,13 @@ D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN
 | T-02 | 0 | P1 | Completada | Ninguno |
 | T-03 | 0 | P1 | Completada | Ninguno |
 | T-04 | 1 | P0 | Completada | Limitación de MySQL registrada |
-| T-05 | 1 | P0 | Pendiente | D8 puede afectar; D3 resuelta (A-06) |
+| T-05 | 1 | P0 | Pendiente | Ninguno; D3 y D8 resueltas (A-06/A-07) |
 | T-06 | 1 | P1 | Pendiente | Ninguno |
 | T-07 | 2 | P0 | Pendiente | Ninguno |
 | T-08 | 2 | P1 | Pendiente | Ninguno |
 | T-09 | 2 | P1 | Pendiente | D9 |
 | T-10 | 2 | P1 | Pendiente | D4, D5 |
-| T-11 | 2 | P1 | Pendiente | D1, D2; D8 puede afectar |
+| T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
 | T-12 | 2 | P2 | Pendiente | Ninguno |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
@@ -86,7 +87,7 @@ T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Resolver **D8** para definir la política de `ADMIN` en el registro y poder iniciar **T-05 — Seed esencial de roles y permisos** con la matriz ya aprobada en A-06. T-06 depende de T-05. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
+Ejecutar **T-05 — Seed esencial de roles y permisos** con la matriz aprobada en A-06 y el bloqueo de `ADMIN` confirmado en A-07. T-06 depende de T-05. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
 
 ## Registro de ejecución
 
@@ -134,7 +135,7 @@ Resolver **D8** para definir la política de `ADMIN` en el registro y poder inic
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=FlywayBaselineTest,FerreclickBackendApplicationTests test` (2 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (32 tests), con las ocho variables externas eliminadas del proceso.
 - **Resultados:** BUILD SUCCESS en ambos; 32 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma `Migrating schema "PUBLIC" to version "1 - baseline"`, `Successfully applied 1 migration` y que Hibernate arranca con `ddl-auto=validate` sin diferencias de esquema.
 - **Commits:** `3a12dee` — `feat: add Flyway baseline migration` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
-- **Pendientes/bloqueos:** no se pudo probar `V1` contra una copia de MySQL porque no hay servidor accesible; Flyway avisa de que H2 2.2.224 es más reciente que la versión soportada por la versión de Flyway gestionada por Spring Boot, sin impedir la migración. D3 quedó resuelta posteriormente como A-06; T-05 sigue condicionada por D8.
+- **Pendientes/bloqueos:** no se pudo probar `V1` contra una copia de MySQL porque no hay servidor accesible; Flyway avisa de que H2 2.2.224 es más reciente que la versión soportada por la versión de Flyway gestionada por Spring Boot, sin impedir la migración. D3 y D8 quedaron resueltas posteriormente como A-06 y A-07; T-05 está desbloqueada.
 
 ## Historial de actualizaciones
 
@@ -147,3 +148,4 @@ Resolver **D8** para definir la política de `ADMIN` en el registro y poder inic
 | 2026-11-28 | T-03 completada en `test/t03-caracterizacion`: 30 tests de caracterización + `clean verify` con 31 tests en verde y sin secretos. Commits `6f5c735` y `e2a59d2`, fusionados en `main`. Fase 0: 3/3. Propuesta T-19 por el aviso de serialización de `PageImpl`. |
 | 2026-11-28 | T-04 completada en `feature/t04-flyway-baseline` (`3a12dee`): Flyway con baseline de esquema, `validate` en prod/test y `FlywayBaselineTest`. `clean verify` con 32 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`. Fase 1: 1/3. Queda registrada la limitación de no haber probado contra MySQL real. |
 | 2026-11-28 | D3 resuelta por el usuario: `CUSTOMER` recibe 5 permisos y `ADMIN` 11. Registrada como A-06 en `PROJECT_DECISIONS.md`; `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` actualizados. Sin cambios de código. |
+| 2026-11-28 | D8 resuelta por el usuario: conservar el bloqueo de `ADMIN` en el registro público. Registrada como A-07; T-05 queda desbloqueada y T-11 mantiene la política heredada. Sin cambios de código. |
