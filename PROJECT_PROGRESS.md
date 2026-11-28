@@ -13,7 +13,7 @@
 | Fase actual | Fase 2 — Correcciones |
 | Estado de la fase actual | En curso (5/6 tareas completadas) |
 | Progreso global | 11/17 tareas completadas |
-| Ejecución en esta sesión | D11, D12 y D13 aprobadas como A-14, A-15 y A-16; solo documentación, sin código; T-12 sigue pendiente |
+| Ejecución en esta sesión | D11, D12 y D13 aprobadas como A-14, A-15 y A-16; commit `8d63145` fusionado en `main`; sin código ni push |
 
 T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-12 quedó desbloqueada por A-14/A-15/A-16, pero no se inició; solo se actualizaron documentos de proceso. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
@@ -256,4 +256,4 @@ La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), 
 | 2026-11-28 | D1 y D2 resueltas por el usuario como A-12 y A-13: conservar la sobrescritura de cantidad y mantener el pago simulado. T-11 queda desbloqueada sin cambios de reglas de negocio. Solo documentación, sin código. |
 | 2026-11-28 | D10 creada para el constraint de carrito activo único; se acuerda dejarla fuera de T-11 y evaluarla en una tarea futura. Sigue pendiente; sin cambios de esquema ni código. |
 | 2026-11-28 | T-11 completada en `refactor/t11-reglas-carrito`: `isLegalUser` renombrado a `isDifferentUser` y comprobación de propiedad centralizada en `CartServiceImpl`. `clean verify` con 61 tests en verde y sin secretos. Commits `29855d4` y `72fe6b1`, fusionados en `main` con `--ff-only`, sin push; fase 2 queda 5/6. |
-| 2026-11-28 | D11, D12 y D13 aprobadas por el usuario como A-14, A-15 y A-16: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Solo documentación; T-12 queda desbloqueada sin iniciar. |
+| 2026-11-28 | D11, D12 y D13 aprobadas por el usuario como A-14, A-15 y A-16: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Solo documentación; T-12 queda desbloqueada sin iniciar. Commit `8d63145`, fusionado en `main` con `--ff-only`, sin push. |
