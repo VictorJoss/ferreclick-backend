@@ -45,7 +45,7 @@ En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`. En este checkout `mvnw` tie
 
 ### Perfil `dev`
 
-La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica el esquema.
+La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql` y `V2__seed_essential_data.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1, no reaplica el esquema y siembra roles y permisos de forma idempotente.
 
 Variables de entorno obligatorias, sin valores por defecto:
 
@@ -78,7 +78,7 @@ También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API
 
 ### Perfil `test`
 
-Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql` y `V2__seed_essential_data.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
 
 ## Arquitectura
 
@@ -106,8 +106,8 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 ## Estado conocido y limitaciones
 
 - El esquema se crea con la migración `V1__baseline.sql` de Flyway. `dev` mantiene `ddl-auto=update` durante la transición; `prod` y `test` usan `validate`. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica `V1`.
-- No hay datos esenciales sembrados: una instalación nueva no crea `Role` ni `Permission`. El registro depende de que exista un rol y rechaza `ADMIN`; las autorizaciones dependen de permisos en base de datos.
-- Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización y `FlywayBaselineTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
+- Los roles `CUSTOMER` y `ADMIN` y los 11 permisos usados en `@PreAuthorize` se siembran con `V2__seed_essential_data.sql` según la matriz A-06. `CUSTOMER` recibe 5 permisos y `ADMIN` 11; no se crean usuarios y el registro público sigue rechazando `ADMIN`.
+- Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización, `FlywayBaselineTest` y `SeedEssentialDataTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son inconsistentes: los ingresos filtran carritos completados y agrupan solo por mes, mientras que los top productos/categorías incluyen carritos activos.
 - La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.
