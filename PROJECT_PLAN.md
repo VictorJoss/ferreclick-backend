@@ -12,7 +12,7 @@ El repositorio contiene un backend de e-commerce parcialmente terminado con domi
 Los bloqueos reales no son funcionalidades ausentes, sino falta de reproducibilidad:
 
 1. No hay migraciones ni datos esenciales. Una instalación nueva crea el esquema con `ddl-auto=update`, pero no crea roles ni permisos; el registro y las autorizaciones fallan.
-2. El perfil `prod` no define `cloudinary.folder`, aunque `ImageServiceImpl` lo exige.
+2. ~~El perfil `prod` no define `cloudinary.folder`, aunque `ImageServiceImpl` lo exige.~~ Resuelto en T-07.
 3. La única prueba (`contextLoads`) depende de MySQL y de ocho variables de entorno; hoy no es hermética.
 4. No hay README, Docker, CI, tests de negocio ni documentación de contratos.
 
@@ -74,8 +74,8 @@ Convenciones observadas:
 | Carrito: añadir, leer, quitar, vaciar y “pagar” | Implementada parcialmente | `CartServiceImpl`; `pay` marca `completed=true`, crea otro carrito y no hay pasarela ni entidad `Order` |
 | Cantidad al añadir producto | Comportamiento determinado, a confirmar | El commit `2e187bc` cambió deliberadamente acumular por **sobrescribir** la cantidad |
 | Analítica: ingresos mensuales, top productos y distribución por categoría | Implementada con inconsistencias | `AnalyticsRepository`; ingresos filtran `completed=true`, los top no filtran; ingresos agrupan solo por mes, sin año |
-| Subida y borrado de imágenes en Cloudinary | Implementada parcialmente | `ImageServiceImpl`, `CloudinayServiceImpl`; la fila `Image` queda huérfana al borrar un producto; `prod` no define `cloudinary.folder` |
-| Endpoints `/api/contar-lineas*` | Implementada; utilidad de métricas | `FileController`, `FileService`; dependen de rutas absolutas del host vía `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH` |
+| Subida y borrado de imágenes en Cloudinary | Implementada parcialmente | `ImageServiceImpl`, `CloudinayServiceImpl`; la fila `Image` queda huérfana al borrar un producto; T-07 añade `cloudinary.folder` a `prod` |
+| Endpoints `/api/contar-lineas*` | Implementada; utilidad de métricas | `FileController`, `FileService`; dependen de rutas absolutas del host vía `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH`; A-08 los limita a `dev`/`metrics` |
 | Esquema y datos iniciales | Parcial | Hibernate `ddl-auto=update` crea tablas; no hay `data.sql`, Flyway ni roles/permisos sembrados |
 | Tests | Pendiente salvo humo | Solo `FerreclickBackendApplicationTests.contextLoads` |
 | Docker / Compose | Pendiente | No hay `Dockerfile`, `.dockerignore` ni `docker-compose.yml` |
@@ -89,7 +89,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 ### P0 — Bloqueantes
 
 1. **Instalación nueva no funcional por falta de datos esenciales.** No hay seed de `Role` ni `Permission`; `UserServiceImpl.registerUser()` llama a `getRoleByName()` y falla sin filas. Los `@PreAuthorize` tampoco pueden funcionar sin permisos en BD. → T-04, T-05.
-2. **Perfil `prod` incompleto.** `application-prod.properties` no define `cloudinary.folder`, pero `ImageServiceImpl` lo exige. Además usa `spring.user.datasource.driver-class-name`, clave no estándar. → T-07.
+2. ~~**Perfil `prod` incompleto.** `application-prod.properties` no define `cloudinary.folder`, pero `ImageServiceImpl` lo exige. Además usa `spring.user.datasource.driver-class-name`, clave no estándar.~~ Resuelto en T-07.
 
 ### P1 — Necesarios
 
@@ -107,7 +107,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 11. `ProductServiceImpl` mezcla operaciones de BD con llamadas externas a Cloudinary dentro de transacciones. → T-12.
 12. La tabla `image` se inserta pero nunca se consulta ni se limpia. → T-12.
 13. `GlobalExceptionHandler` crece con un handler por excepción; es aceptable, pero sin jerarquía base. → T-12 como referencia de alcance; no se refactoriza en este plan.
-14. `FileService` duplica recorrido/conteo para Java y TypeScript. → solo si D7 conserva el endpoint; no se refactoriza en este plan.
+14. `FileService` duplica recorrido/conteo para Java y TypeScript. → A-08 conserva el endpoint en `dev`/`metrics`; no se refactoriza en este plan.
 15. No hay configuración de logging; se usa la de Spring Boot por defecto. → P3, fuera del alcance aprobado.
 16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13.
 17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato hasta D6. → T-13.
@@ -219,12 +219,12 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-07 — Perfil `prod` arrancable
 
 - **Objetivo:** que `prod` no dependa de propiedades implícitas.
-- **Descripción:** añadir `cloudinary.folder=${CLOUDINARY_FOLDER}`, corregir o eliminar `spring.user.datasource.driver-class-name` y documentar `DB_*`. Añadir `.env` a `.gitignore` antes de crear `.env.example`.
+- **Descripción:** añadir `cloudinary.folder=${CLOUDINARY_FOLDER}`, sustituir `spring.user.datasource.driver-class-name` por `spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver` y documentar `DB_*`. Según A-08, `FileController` queda limitado a `dev`/`metrics`, por lo que `prod` no exige `MY_*_FOLDER_PATH`. Añadir `.env` a `.gitignore` antes de crear `.env.example`.
 - **Prioridad:** P0. **Fase:** 2.
-- **Archivos:** `application-prod.properties`, `.gitignore`.
-- **Dependencias:** ninguna.
-- **Criterios de aceptación:** con las variables definidas, el contexto arranca con `--spring.profiles.active=prod`.
-- **Verificación:** `./mvnw spring-boot:run -Dspring-boot.run.profiles=prod` con variables de prueba.
+- **Archivos:** `application-prod.properties`, `FileController`, `.gitignore`, `README.md`, test de perfil y documentación de la decisión.
+- **Dependencias:** ninguna; D7 resuelta por A-08.
+- **Criterios de aceptación:** con las variables definidas, el contexto arranca con `--spring.profiles.active=prod`; `FileController` no se registra en `prod`.
+- **Verificación:** test hermético `FileControllerProfileTest`, `./mvnw clean verify` y arranque `prod` con MySQL. Sin MySQL disponible, registrar la limitación y revalidar en T-15.
 
 ### T-08 — Errores JWT fuera del advice
 
@@ -299,7 +299,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-15 — Docker Compose y variables
 
 - **Objetivo:** `docker compose up --build` funcione desde cero.
-- **Descripción:** servicios `db` (MySQL 8, healthcheck `mysqladmin ping`, volumen `mysql_data`) y `app` (`depends_on: condition: service_healthy`, `env_file: .env.example` copiado a `.env`). Las rutas `MY_*_FOLDER_PATH` deben montarse como volúmenes opcionales o desactivar los endpoints de métricas en Compose, según D7.
+- **Descripción:** servicios `db` (MySQL 8, healthcheck `mysqladmin ping`, volumen `mysql_data`) y `app` (`depends_on: condition: service_healthy`, `env_file: .env.example` copiado a `.env`). Según A-08, `/api/contar-lineas*` solo se registra en `dev`/`metrics`, por lo que no se montan volúmenes `MY_*_FOLDER_PATH` en `prod`.
 - **Prioridad:** P1. **Fase:** 4.
 - **Archivos:** `docker-compose.yml`, `.env.example`, `.gitignore`, README.
 - **Dependencias:** T-04, T-05, T-07, T-14.
@@ -364,14 +364,14 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 | Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
 | H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
 | Cambiar `producId` rompa el consumidor Angular | Documentar como contrato; cambiar solo con D6 y versión nueva | T-13 |
-| Quitar endpoints de métricas rompa consumo del frontend | Conservarlos detrás de perfil o volumen en Compose; no eliminar sin D7 | T-15 |
+| Quitar endpoints de métricas rompa consumo del frontend | A-08 los limita a `dev`/`metrics`; el cliente web se ajusta fuera de este repositorio | T-07, T-15 |
 | Llamadas a Cloudinary dentro de transacciones dejen estados inconsistentes | Tests con mock y compensación explícita | T-12 |
 | Logout parezca seguro cuando no revoca | Ajustar código y documentación según D9 | T-09 |
 | `.env` se commitee con secretos | Añadir `.env` a `.gitignore` antes de crear archivos locales | T-07, T-15 |
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3 y D8 quedaron resueltas mediante A-06 y A-07; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D7 y D8 quedaron resueltas mediante A-06, A-08 y A-07; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -381,7 +381,7 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Pendiente |
 | D5 | Definición de “top” y conteo de categorías | T-10 | Pendiente |
 | D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
-| D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-15 | Pendiente |
+| D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Pendiente |
 

@@ -11,18 +11,18 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | Sin iniciar (0/6 tareas) |
-| Progreso global | 6/17 tareas completadas |
-| Ejecución en esta sesión | T-06 completada, commiteada y fusionada en `main` desde `test/t06-integracion-bd-analitica`; sin push |
+| Estado de la fase actual | En curso (1/6 tareas completadas) |
+| Progreso global | 7/17 tareas completadas |
+| Ejecución en esta sesión | T-07 completada, commiteada y fusionada en `main` desde `feature/t07-prod-arrancable`; sin push |
 
-T-01 a T-06 quedan completadas. El resto de las 17 tareas aprobadas (T-07..T-17) siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-07 quedan completadas. T-08..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-06; quedó verificada en verde, commiteada y fusionada en `main`. T-07 está desbloqueada y es la siguiente prioritaria.
-- No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`, pero no contra MySQL real; la limitación queda registrada en los historiales de T-04, T-05 y T-06.
+- Ninguno para T-08; T-07 quedó completada, verificada en verde con limitación de MySQL, commiteada y fusionada en `main`.
+- No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -36,9 +36,9 @@ T-01 a T-06 quedan completadas. El resto de las 17 tareas aprobadas (T-07..T-17)
 | D4 — Visibilidad de analítica | T-10 | Define si los endpoints siguen siendo `permitAll()` |
 | D5 — Definición de métricas | T-10 | Define filtros `completed` y conteo por unidades/filas |
 | D6 — Contratos de respuesta | T-13 | Define si se conservan o se versionan |
-| D7 — Endpoints de métricas de archivos | T-15 | Define montaje de volúmenes o desactivación en Compose |
+| D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
 
-D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, no el arranque de Compose.
+D7 quedó resuelta el 2026-11-28 como A-08: los endpoints solo se registran en `dev`/`metrics` y T-15 no necesita montar volúmenes para `prod`.
 
 D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN` 11. La matriz exacta está en `PROJECT_DECISIONS.md`.
 
@@ -54,7 +54,7 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 | T-04 | 1 | P0 | Completada | Limitación de MySQL registrada |
 | T-05 | 1 | P0 | Completada | Validada con H2; sin MySQL real |
 | T-06 | 1 | P1 | Completada | Limitación de H2 registrada |
-| T-07 | 2 | P0 | Pendiente | Ninguno |
+| T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
 | T-08 | 2 | P1 | Pendiente | Ninguno |
 | T-09 | 2 | P1 | Pendiente | D9 |
 | T-10 | 2 | P1 | Pendiente | D4, D5 |
@@ -62,7 +62,7 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 | T-12 | 2 | P2 | Pendiente | Ninguno |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
-| T-15 | 4 | P1 | Pendiente | Ninguno; D7 condiciona configuración |
+| T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
 | T-18 | 0 | P1 | Propuesta (no aprobada) | Requiere aprobación; precede a T-16 |
@@ -76,18 +76,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 6 | 0 | 0 |
+| 2 | Correcciones | 4 | 0 | 1 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **11** | **0** | **6** |
+| **Total** |  | **9** | **0** | **7** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Ejecutar **T-07 — Perfil `prod` arrancable**: añadir `cloudinary.folder`, revisar la clave no estándar del driver y documentar `DB_*`, con `.env` en `.gitignore` antes de crear plantillas. La base reproducible quedó cerrada con T-06; T-08..T-12 siguen supeditadas a sus decisiones y a T-03.
+Ejecutar **T-08 — Errores JWT fuera del advice**: capturar `UsernameNotFoundException`/`AuthenticationException` en `JwtAuthenticationFilter` y devolver `ErrorResponse` JSON con 401. Está desbloqueada por T-03; T-09, T-10 y T-11 siguen condicionadas por D9, D4/D5 y D1/D2 respectivamente.
 
 ## Registro de ejecución
 
@@ -157,7 +157,18 @@ Ejecutar **T-07 — Perfil `prod` arrancable**: añadir `cloudinary.folder`, rev
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AnalyticsRepositoryTest,RelationshipCascadeTest test` (6 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (43 tests), con las ocho variables externas eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 43 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma las dos migraciones de Flyway y `ddl-auto=validate` sin diferencias de esquema. Las tres consultas devolvieron los valores esperados y los tres escenarios de cascade pasaron.
 - **Commits:** `ee62a35` — `test: add integration tests for analytics and cascades` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
-- **Pendientes/bloqueos:** las consultas se validaron solo con H2 2.2.224, con el aviso de versión de Flyway ya registrado; no se dispone de MySQL real. Las inconsistencias de analítica quedan documentadas como comportamiento heredado y su corrección sigue supeditada a T-10 y D4/D5. D1, D2, D4–D7 y D9 continúan pendientes.
+- **Pendientes/bloqueos:** las consultas se validaron solo con H2 2.2.224, con el aviso de versión de Flyway ya registrado; no se dispone de MySQL real. Las inconsistencias de analítica quedan documentadas como comportamiento heredado y su corrección sigue supeditada a T-10 y D4/D5. D1, D2, D4–D6 y D9 continúan pendientes; D7 quedó resuelta después como A-08.
+
+### T-07 — Perfil `prod` arrancable
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`; sin push.
+- **Rama:** `feature/t07-prod-arrancable` (creada desde `main` en `5510c2c`).
+- **Cambios realizados:** `application-prod.properties` define `cloudinary.folder=${CLOUDINARY_FOLDER}` y usa `spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver` en lugar de la clave no estándar. `FileController` lleva `@Profile({"dev", "metrics"})` según A-08, de modo que `prod` no exige `MY_*_FOLDER_PATH`. `.gitignore` ignora `.env`. README documenta las variables `DB_*`, `CLOUDINARY_FOLDER`, el driver, la disponibilidad por perfiles de los endpoints de conteo y que `.env` no se carga automáticamente con Maven. Añadido `FileControllerProfileTest`, hermético, que comprueba la presencia del controlador en `dev`/`metrics` y su ausencia en `prod`/`test`. `FileService` no se modificó.
+- **Archivos afectados:** `src/main/resources/application-prod.properties`, `src/main/java/com/victordev/ferreclickbackend/web/controller/FileController.java`, `.gitignore`, `README.md`, `src/test/java/com/victordev/ferreclickbackend/web/controller/FileControllerProfileTest.java`. Documentación de proceso: `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md`, `PROJECT_DECISIONS.md` (A-08).
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=FileControllerProfileTest test` (2 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (45 tests), con las ocho variables externas eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 45 tests, 0 fallos, 0 errores, 0 omitidos. El test de perfil confirma que el bean de `FileController` existe en `dev` y `metrics`, y no existe en `prod` ni en `test`.
+- **Commits:** `ce519bd` (implementación) y de documentación. El usuario aprobó T-07 y autorizó commit y fusión en `main`, sin push.
+- **Pendientes/bloqueos:** sin MySQL no se pudo ejecutar el arranque con `--spring.profiles.active=prod`, por lo que el criterio de aceptación de arranque real queda verificado solo de forma estática y con tests herméticos. La revalidación contra la base de Compose está prevista en T-15. El cliente web que consume `/api/contar-lineas*` deberá ajustarse fuera de este repositorio; D1, D2, D4–D6 y D9 siguen pendientes.
 
 ## Historial de actualizaciones
 
@@ -173,3 +184,5 @@ Ejecutar **T-07 — Perfil `prod` arrancable**: añadir `cloudinary.folder`, rev
 | 2026-11-28 | D8 resuelta por el usuario: conservar el bloqueo de `ADMIN` en el registro público. Registrada como A-07; T-05 queda desbloqueada y T-11 mantiene la política heredada. Sin cambios de código. |
 | 2026-11-28 | T-05 completada en `feature/t05-seed-roles-permisos`: `V2` siembra roles/permisos de forma idempotente y `SeedEssentialDataTest` cubre registro y authorities. `clean verify` con 37 tests en verde y sin secretos. Commits `9acf637` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 2/3. |
 | 2026-11-28 | T-06 completada en `test/t06-integracion-bd-analitica`: `AnalyticsRepositoryTest` congela las tres consultas JPQL y `RelationshipCascadeTest` cubre los cascades actuales. `clean verify` con 43 tests en verde y sin secretos. Commits `ee62a35` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 3/3; fase 2 queda como siguiente. |
+| 2026-11-28 | D7 resuelta por el usuario como A-08: `/api/contar-lineas*` queda limitado a `dev`/`metrics`; el cliente web se ajustará después fuera de este repositorio. Sin cambios de código en este registro. |
+| 2026-11-28 | T-07 completada en `feature/t07-prod-arrancable` (`ce519bd`): driver JDBC estándar, `CLOUDINARY_FOLDER` en `prod`, `.env` ignorado y `FileController` condicionado por perfil. `clean verify` con 45 tests en verde y sin secretos. Commits de implementación y documentación; fusionada en `main` con `--ff-only`, sin push. Fase 2: 1/6. |

@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 7 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3 y A-07 aprueba D8 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 8 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8 y A-08 aprueba D7 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 7 | D1, D2, D4–D7 y D9; D9 formaliza la pregunta abierta en T-09 |
-| Decisiones pendientes resueltas | 2 | D3 aprobada como A-06; D8 aprobada como A-07 |
+| Decisiones pendientes | 6 | D1, D2, D4–D6 y D9; D9 formaliza la pregunta abierta en T-09 |
+| Decisiones pendientes resueltas | 3 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08 |
 
-Quedan pendientes D1, D2, D4–D7 y D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D1, D2, D4–D6 y D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -64,6 +64,13 @@ Quedan pendientes D1, D2, D4–D7 y D9. Las recomendaciones provisionales no son
 - **Alternativas consideradas:** permitir `ADMIN` desde el registro público; mantener el bloqueo y añadir un flujo protegido de creación controlada.
 - **Justificación:** preserva el comportamiento caracterizado en T-03 y evita que cualquier solicitante pueda autoasignarse privilegios administrativos. El flujo controlado sería funcionalidad nueva, fuera del alcance aprobado.
 - **Consecuencias:** T-05 siembra el rol `ADMIN` para la matriz de A-06 pero no crea usuarios administradores; T-11 mantiene la política heredada. La creación de administradores queda para manipulación controlada de datos o una tarea futura aprobada. No se cambian DTOs, endpoints ni tests de caracterización.
+
+### A-08 — Destino de `/api/contar-lineas*` en entornos desplegables (D7)
+
+- **Decisión:** `FileController` solo se registra en los perfiles `dev` y `metrics`. En `prod` los endpoints `/api/contar-lineas` y `/api/contar-lineas-java` no están disponibles, y `MY_JAVA_FOLDER_PATH` / `MY_FRONT_FOLDER_PATH` dejan de ser obligatorias.
+- **Alternativas consideradas:** mantener los endpoints en `prod` con volúmenes montados o valores por defecto; eliminar también `FileService`.
+- **Justificación:** la utilidad se creó para desarrollo y depende de rutas absolutas del host; exponerla en `prod` sin esas rutas daría respuestas vacías engañosas. El cliente web que la consume se ajustará fuera de este repositorio.
+- **Consecuencias:** T-07 condiciona el controlador por perfil y actualiza el README; T-15 no necesita montar volúmenes para estas rutas en `prod`. No se modifica la lógica de `FileService`, que permanece como bean sin uso en `prod`. Este cambio reduce la superficie pública en `prod` y debe comunicarse al consumidor web.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
@@ -123,7 +130,7 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad | Mantener `permitAll()` hasta confirmar, por evidencia de consumo frontend | T-10 conserva visibilidad actual | Pendiente |
 | D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Unificar todas las métricas bajo `completed=true` y definir categorías por unidades; no aplicar sin aprobación | T-10 documenta la inconsistencia actual | Pendiente |
 | D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
-| D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Mantener con volúmenes opcionales en Compose; no eliminar sin confirmar consumo | T-15 configura rutas/volúmenes de forma conservadora | Pendiente |
+| D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Documentar comportamiento actual y quitar `HttpSecurity` inútil; revocación sería tarea nueva | T-09 no puede definir comportamiento final | Pendiente |
 
@@ -136,3 +143,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | Aprobación del análisis y del plan. Se registran A-01..A-05, R-01..R-06 y D1–D9. No se resuelve ninguna decisión pendiente. |
 | 2026-11-28 | El usuario aprueba D3 con la matriz `CUSTOMER` 5 permisos / `ADMIN` 11 permisos. Se registra como A-06; D3 pasa a estado resuelta. |
 | 2026-11-28 | El usuario aprueba D8: conservar el bloqueo de `ADMIN` en el registro público. Se registra como A-07; D8 pasa a estado resuelta. |
+| 2026-11-28 | El usuario aprueba D7: mover `/api/contar-lineas*` a los perfiles `dev`/`metrics`, sabiendo que el cliente web se ajustará después. Se registra como A-08; D7 pasa a estado resuelta. |
