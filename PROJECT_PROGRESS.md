@@ -1,0 +1,119 @@
+# Seguimiento del proyecto — ferreclick-backend
+
+> Estado operativo del plan aprobado en [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+> Las decisiones se gestionan en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+> La verificación futura se registra en [`PROJECT_AUDIT.md`](PROJECT_AUDIT.md).
+
+## Estado general
+
+| Campo | Valor |
+|---|---|
+| Última actualización | 2026-11-28 |
+| Plan aprobado | Sí |
+| Fase actual | Fase 0 — Fundamentos |
+| Estado de la fase actual | En curso (2/3 tareas) |
+| Progreso global | 2/17 tareas completadas |
+| Ejecución en esta sesión | T-01 fusionada en `main` con autorización; T-02 completada, verificada, commiteada y fusionada en `main` |
+
+T-01 y T-02 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 es una propuesta nueva, no aprobada ni contabilizada.
+
+## Bloqueos
+
+### Bloqueos de ejecución inmediata
+
+- Ninguno para T-03; puede iniciarse en la siguiente sesión.
+- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. La verificación de T-02 usó `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
+- Los documentos `PROJECT_*.md` quedan ignorados por `.gitignore` según decisión del usuario; no se versionaron en T-01. Esto limita la continuidad desde un checkout limpio.
+
+### Decisiones pendientes que afectan tareas
+
+| Decisión | Tareas afectadas | Efecto |
+|---|---|---|
+| D3 — Matriz de permisos por rol | T-05, T-06 | Define el contenido de las asignaciones de `role_permission` |
+| D8 — Política de registro con `ADMIN` | T-05, T-11 | Puede ajustar la política de roles del seed y del registro |
+| D9 — Logout con o sin revocación | T-09 | Define si se documenta como no revocable o se introduce token store |
+| D1 — Cantidad: sobrescribir o acumular | T-11 | Define si se conserva o cambia el comportamiento del commit `2e187bc` |
+| D2 — Pago simulado o real | T-11 | Define si se mantiene el cierre de carrito actual |
+| D4 — Visibilidad de analítica | T-10 | Define si los endpoints siguen siendo `permitAll()` |
+| D5 — Definición de métricas | T-10 | Define filtros `completed` y conteo por unidades/filas |
+| D6 — Contratos de respuesta | T-13 | Define si se conservan o se versionan |
+| D7 — Endpoints de métricas de archivos | T-15 | Define montaje de volúmenes o desactivación en Compose |
+
+D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, no el arranque de Compose.
+
+## Tabla de tareas
+
+| ID | Fase | Prioridad | Estado | Bloqueo / decisión asociada |
+|---|---:|---|---|---|
+| T-01 | 0 | P1 | Completada | Ninguno |
+| T-02 | 0 | P1 | Completada | Ninguno |
+| T-03 | 0 | P1 | Pendiente | Ninguno |
+| T-04 | 1 | P0 | Pendiente | Ninguno |
+| T-05 | 1 | P0 | Pendiente | D3; D8 puede afectar |
+| T-06 | 1 | P1 | Pendiente | Ninguno |
+| T-07 | 2 | P0 | Pendiente | Ninguno |
+| T-08 | 2 | P1 | Pendiente | Ninguno |
+| T-09 | 2 | P1 | Pendiente | D9 |
+| T-10 | 2 | P1 | Pendiente | D4, D5 |
+| T-11 | 2 | P1 | Pendiente | D1, D2; D8 puede afectar |
+| T-12 | 2 | P2 | Pendiente | Ninguno |
+| T-13 | 3 | P2 | Pendiente | D6 |
+| T-14 | 4 | P1 | Pendiente | Ninguno |
+| T-15 | 4 | P1 | Pendiente | Ninguno; D7 condiciona configuración |
+| T-16 | 5 | P1 | Pendiente | Ninguno |
+| T-17 | 6 | P1 | Pendiente | Ninguno |
+| T-18 | 0 | P1 | Propuesta (no aprobada) | Requiere aprobación; precede a T-16 |
+
+Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
+
+## Conteo por fase
+
+| Fase | Nombre | Pendientes | En curso | Completadas |
+|---:|---|---:|---:|---:|
+| 0 | Fundamentos | 1 | 0 | 2 |
+| 1 | Base reproducible | 3 | 0 | 0 |
+| 2 | Correcciones | 6 | 0 | 0 |
+| 3 | API | 1 | 0 | 0 |
+| 4 | Portabilidad | 2 | 0 | 0 |
+| 5 | CI | 1 | 0 | 0 |
+| 6 | Cierre | 1 | 0 | 0 |
+| **Total** |  | **15** | **0** | **2** |
+
+T-18 no se incluye en el conteo: es una propuesta no aprobada.
+
+## Próxima acción sugerida
+
+Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no avanzar a T-04 ni a correcciones funcionales antes de completar T-03.
+
+## Registro de ejecución
+
+### T-01 — Baseline y documentación mínima
+
+- **Estado:** completada.
+- **Rama:** `feature/t01-baseline-documentacion` (creada desde `main` en `1131d9f`).
+- **Commit:** `cc1f32e` — `docs: add baseline README and version agent instructions`.
+- **Cambios realizados:** creado `README.md` con stack, comandos `./mvnw`, variables de entorno y estado conocido; versionado `AGENTS.md` sin cambios de contenido; incluido `.gitignore` con la regla de ignorados para documentación interna, según autorización explícita del usuario.
+- **Archivos afectados:** `README.md`, `AGENTS.md`, `.gitignore`.
+- **Tests ejecutados:** ninguno. La tarea no modifica código; no se generaron artefactos ni se descargaron dependencias.
+- **Verificaciones:** `git diff --cached --check` sin errores; las 13 variables de `application*.properties` aparecen en el README; `git status --short` sin `AGENTS.md` suelto tras el commit.
+- **Resultado:** criterios de aceptación de T-01 cumplidos.
+- **Pendientes/bloqueos:** ninguno para T-02; riesgo de continuidad por los documentos `PROJECT_*.md` ignorados, decisión del usuario.
+
+### T-02 — Perfil de test hermético
+
+- **Estado:** completada.
+- **Rama:** `feature/t02-test-hermetico` (creada desde `main` en `cc1f32e`, tras fusionar T-01 con autorización del usuario).
+- **Cambios realizados:** añadida dependencia H2 en scope `test`; creado `src/test/resources/application-test.properties` con datasource H2, `ddl-auto=create-drop`, `NON_KEYWORDS=USER` y valores dummy para Cloudinary, rutas y JWT; anotado el test de contexto con `@ActiveProfiles("test")` y `@MockBean` de `ICloudinaryService`. README actualizado para reflejar el perfil `test`.
+- **Archivos afectados:** `pom.xml`, `src/test/resources/application-test.properties`, `src/test/java/com/victordev/ferreclickbackend/FerreclickBackendApplicationTests.java`, `README.md`. Documentación de proceso: `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `./mvnw clean test` y `./mvnw clean verify`, ambos con las ocho variables de entorno eliminadas del proceso. Ejecutados como `bash ./mvnw` porque `mvnw` no tiene permiso de ejecución.
+- **Resultados:** BUILD SUCCESS; `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`; log confirma `profile "test"` activo y ningún error de DDL.
+- **Commit y fusión:** `1974d38` — `test: add hermetic H2 profile for context load`; fusionado en `main` con `--ff-only`. El commit incluye solo `README.md`, `pom.xml`, el test de contexto y `application-test.properties`.
+- **Pendientes/bloqueos:** T-03 queda desbloqueada. Hallazgo T-18 (`mvnw` modo `100644`) propuesto en el plan, pendiente de aprobación. Los documentos `PROJECT_*.md` se incorporan en un commit independiente.
+
+## Historial de actualizaciones
+
+| Fecha | Actualización |
+|---|---|
+| 2026-11-28 | Creación inicial del seguimiento. Plan aprobado; 17 tareas registradas como pendientes; fase 0 sin iniciar. |
+| 2026-11-28 | T-01 completada en la rama `feature/t01-baseline-documentacion` (commit `cc1f32e`). README inicial, `AGENTS.md` versionado y `.gitignore` actualizado con autorización explícita. Fase 0: 1/3. |
+| 2026-11-28 | T-01 fusionada en `main` con autorización del usuario. T-02 completada en `feature/t02-test-hermetico` y fusionada en `main` como `1974d38`: perfil `test` con H2, test hermético y verificación `clean test`/`clean verify` sin secretos. Fase 0: 2/3. Propuesta T-18 registrada. Los cuatro documentos `PROJECT_*.md` dejan de estar ignorados y se versionan por separado. |

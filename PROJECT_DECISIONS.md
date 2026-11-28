@@ -1,0 +1,121 @@
+# Registro de decisiones — ferreclick-backend
+
+> Historial de decisiones técnicas y pendientes del plan aprobado en [`PROJECT_PLAN.md`](PROJECT_PLAN.md).
+> El estado de ejecución está en [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md).
+
+## 1. Estado del registro
+
+| Categoría | Cantidad | Observación |
+|---|---:|---|
+| Decisiones aprobadas por el usuario | 5 | Confirmadas el 2026-11-28 al aprobar el análisis y el plan |
+| Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
+| Decisiones pendientes | 9 | D1–D8 del plan aprobado; D9 formaliza la pregunta abierta en T-09 |
+
+No se han resuelto las decisiones pendientes. Las recomendaciones provisionales no son decisiones aprobadas.
+
+## 2. Decisiones aprobadas
+
+### A-01 — Aprobar el análisis y el plan por fases
+
+- **Decisión:** ejecutar el plan de 17 tareas en fases pequeñas y sesiones independientes.
+- **Alternativas consideradas:** ejecución única y masiva; reescritura completa.
+- **Justificación:** el sistema existente contiene lógica que debe preservarse y el plan debe poder retomarse sin historial de conversación.
+- **Consecuencias:** cada fase debe cerrarse con verificación; no se combinan cambios funcionales, estructurales y de infraestructura sin necesidad.
+
+### A-02 — Preservar comportamiento y contratos hasta decisión explícita
+
+- **Decisión:** conservar la lógica actual —incluyendo la sobrescritura de cantidad, el pago simulado, el bloqueo de `ADMIN`, `producId` y los formatos de éxito— salvo que una decisión pendiente autorice el cambio.
+- **Alternativas consideradas:** corregir de inmediato las rarezas detectadas; eliminar contratos heredados sin evaluación.
+- **Justificación:** el commit `2e187bc` muestra que la sobrescritura de cantidad fue intencional y el commit `2b02669` introdujo `producId`; no debe asumirse que son errores.
+- **Consecuencias:** el README y los tests de caracterización deben documentar estos comportamientos tal como son.
+
+### A-03 — No ampliar el alcance aprobado
+
+- **Decisión:** no añadir inventario, órdenes, pasarela de pago, frontend, Kubernetes ni despliegue/productivización.
+- **Alternativas consideradas:** completar “todas las funcionalidades esperadas” de un e-commerce; preparar infraestructura de producción.
+- **Justificación:** no hay evidencia en el repositorio de esas capacidades ni requerimientos específicos aportados; el objetivo es CI, no CD.
+- **Consecuencias:** cualquier necesidad nueva debe aprobarse primero como cambio de alcance.
+
+### A-04 — Caracterizar antes de refactorizar
+
+- **Decisión:** crear el perfil de test hermético y los tests de caracterización antes de T-08..T-12.
+- **Alternativas consideradas:** corregir defectos directamente y añadir tests después.
+- **Justificación:** existen comportamientos deliberados y otros dudosos; sin tests previos no puede demostrarse que una corrección no cambió reglas de negocio.
+- **Consecuencias:** T-03 es prerrequisito de las correcciones; un cambio sin test de caracterización no debe considerarse listo.
+
+### A-05 — Esta sesión es exclusivamente documental
+
+- **Decisión:** persistir el plan en cuatro documentos Markdown; no implementar, no instalar dependencias, no crear ramas ni commits, no modificar `AGENTS.md` ni código fuente.
+- **Alternativas consideradas:** empezar T-01 en la misma sesión.
+- **Justificación:** restricción explícita de esta ejecución.
+- **Consecuencias:** los cuatro documentos quedan como nueva documentación sin seguimiento; `AGENTS.md` permanece sin modificaciones.
+
+## 3. Recomendaciones técnicas adoptadas en el plan
+
+Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
+
+### R-01 — Flyway con baseline y seed esencial (T-04, T-05)
+
+- **Recomendación:** sustituir la dependencia implícita de `ddl-auto=update` por migraciones versionadas; sembrar roles y permisos; usar `validate` en prod/test tras la transición.
+- **Alternativas:** mantener `ddl-auto=update` con `data.sql`; no hacer nada y documentar la configuración manual.
+- **Justificación:** actualmente una instalación nueva no puede registrar usuarios ni autorizar; `data.sql` sin constraints únicos no es idempotente de forma fiable.
+- **Consecuencias:** hay que revisar `V1` contra BDs existentes antes de activar `validate`; la matriz de permisos depende de D3.
+
+### R-02 — Perfil `test` hermético con H2 (T-02)
+
+- **Recomendación:** H2 en memoria, propiedades dummy para Cloudinary/JWT/folders y mock de `ICloudinaryService`.
+- **Alternativas:** exigir MySQL real en CI; usar Testcontainers MySQL desde el inicio.
+- **Justificación:** `contextLoads` hoy depende de MySQL y ocho variables; sin aislamiento no puede existir CI estable.
+- **Consecuencias:** posible desvío H2/MySQL, mitigado con `JPQL` y con T-06; Testcontainers queda como capa opcional.
+
+### R-03 — Docker multi-stage y Compose con MySQL (T-14, T-15)
+
+- **Recomendación:** imagen JRE 17 no root, `.dockerignore`, Compose con `db` + `app`, healthcheck, volumen y `.env.example`.
+- **Alternativas:** ejecutar solo con Java local y MySQL del host.
+- **Justificación:** las variables y rutas absolutas actuales atan el sistema al entorno original.
+- **Consecuencias:** hay que gestionar secretos vía `.env` —ignorado por Git— y decidir el destino de los endpoints de métricas (D7).
+
+### R-04 — CI sin despliegue (T-16)
+
+- **Recomendación:** GitHub Actions para PR y `main` con `./mvnw -B -ntp clean verify` y `docker build` sin push.
+- **Alternativas:** incluir publicación de imágenes o despliegue.
+- **Justificación:** el objetivo aprobado es Continuous Integration, no Continuous Delivery/Deployment.
+- **Consecuencias:** ningún step de CI debe requerir secretos de Cloudinary ni MySQL externo.
+
+### R-05 — OpenAPI sin cambiar contratos (T-13)
+
+- **Recomendación:** añadir `springdoc-openapi-starter-webmvc-ui`, documentar el contrato real y ajustar CORS; no introducir envelope global.
+- **Alternativas:** estandarizar respuestas de inmediato; no documentar API.
+- **Justificación:** hay un consumidor Angular externo y el contrato actual incluye particularidades como `producId`.
+- **Consecuencias:** la documentación reflejará irregularidades hasta que D6 autorice una versión nueva.
+
+### R-06 — Correcciones puntuales y logging por defecto (T-08..T-12)
+
+- **Recomendación:** corregir filtro JWT, logout documentado, analítica, carrito e imágenes con cambios pequeños; no refactorizar `GlobalExceptionHandler` ni `FileService` en este plan.
+- **Alternativas:** refactor masivo de servicios y excepciones; añadir configuración de logging.
+- **Justificación:** las clases grandes no son el riesgo principal frente a la falta de reproducibilidad y de tests.
+- **Consecuencias:** quedan mejoras P3 explícitamente fuera del alcance: logging, nombres mixtos y limpieza de duplicación no crítica.
+
+## 4. Decisiones pendientes
+
+Las opciones y recomendaciones de esta sección son **propuestas**, no decisiones tomadas.
+
+| ID | Pregunta concreta | Opciones | Recomendación provisional | Consecuencia si no se resuelve | Estado |
+|---|---|---|---|---|---|
+| D1 | ¿La cantidad al añadir un producto existente debe sobrescribirse o acumularse? | Conservar `setQuantity(quantity)`; acumular `getQuantity() + quantity` | Conservar hasta confirmar con el consumidor; el commit `2e187bc` fue deliberado | T-11 solo renombra helpers; queda test de caracterización | Pendiente |
+| D2 | ¿`/api/cart/pay/{userId}` es un checkout simulado o debe integrar pasarela/órdenes? | Mantener cierre de carrito + nuevo carrito; añadir pasarela y `Order` | Mantener simulado; no hay evidencia ni dependencia de pagos | T-11 documenta el pago como simulado | Pendiente |
+| D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Seed de `CUSTOMER` con permisos de carrito y lectura, `ADMIN` con product/category/cart; sujeto a confirmación | T-05 no puede definir asignaciones definitivas | Pendiente |
+| D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad | Mantener `permitAll()` hasta confirmar, por evidencia de consumo frontend | T-10 conserva visibilidad actual | Pendiente |
+| D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Unificar todas las métricas bajo `completed=true` y definir categorías por unidades; no aplicar sin aprobación | T-10 documenta la inconsistencia actual | Pendiente |
+| D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
+| D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Mantener con volúmenes opcionales en Compose; no eliminar sin confirmar consumo | T-15 configura rutas/volúmenes de forma conservadora | Pendiente |
+| D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Conservar bloqueo actual | T-05/T-11 mantienen la política heredada | Pendiente |
+| D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Documentar comportamiento actual y quitar `HttpSecurity` inútil; revocación sería tarea nueva | T-09 no puede definir comportamiento final | Pendiente |
+
+> D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8.
+
+## 5. Historial de decisiones
+
+| Fecha | Registro |
+|---|---|
+| 2026-11-28 | Aprobación del análisis y del plan. Se registran A-01..A-05, R-01..R-06 y D1–D9. No se resuelve ninguna decisión pendiente. |

@@ -1,0 +1,376 @@
+# Plan de mantenimiento y profesionalización — ferreclick-backend
+
+> Documento aprobado el 2026-11-28. Describe el trabajo acordado, no su ejecución.
+> Estado operativo: [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md).
+> Decisiones: [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+> Verificación futura: [`PROJECT_AUDIT.md`](PROJECT_AUDIT.md).
+
+## 1. Resumen ejecutivo
+
+El repositorio contiene un backend de e-commerce parcialmente terminado con dominio de productos, categorías, usuarios, carrito, analítica y carga de imágenes en Cloudinary. La arquitectura base es adecuada y debe conservarse: controladores → interfaces de servicio → implementaciones → repositorios JPA, con DTOs, seguridad JWT y manejo global de excepciones.
+
+Los bloqueos reales no son funcionalidades ausentes, sino falta de reproducibilidad:
+
+1. No hay migraciones ni datos esenciales. Una instalación nueva crea el esquema con `ddl-auto=update`, pero no crea roles ni permisos; el registro y las autorizaciones fallan.
+2. El perfil `prod` no define `cloudinary.folder`, aunque `ImageServiceImpl` lo exige.
+3. La única prueba (`contextLoads`) depende de MySQL y de ocho variables de entorno; hoy no es hermética.
+4. No hay README, Docker, CI, tests de negocio ni documentación de contratos.
+
+La estrategia es **caracterizar primero, corregir después**: perfil de test aislado, tests que congelen el comportamiento actual, migraciones y seed, correcciones puntuales, Docker y CI. No se reescribirá el sistema ni se cambiarán contratos sin decisión explícita.
+
+No se ejecutaron build ni tests durante la elaboración de este plan, para evitar crear artefactos o descargar dependencias.
+
+## 2. Stack identificado
+
+| Elemento | Evidencia |
+|---|---|
+| Java 17 | `pom.xml` (`java.version=17`) |
+| Spring Boot 3.3.5 | `spring-boot-starter-parent` |
+| Maven wrapper 3.9.9 | `.mvn/wrapper/maven-wrapper.properties` (`distributionType=only-script`) |
+| Spring Web, Data JPA, Security, Validation | `pom.xml` |
+| MySQL | `mysql-connector-j`, `application-dev.properties`, `application-prod.properties` |
+| Cloudinary HTTP5 2.0.0 | `pom.xml`, `CloudinaryConfig`, `CloudinayServiceImpl` |
+| JJWT 0.12.6 | `pom.xml`, `JwtService`, `JwtAuthenticationFilter` |
+| Lombok | `pom.xml` |
+| JUnit 5 + Spring Boot Test + spring-security-test | `pom.xml`, `FerreclickBackendApplicationTests` |
+| DevTools | `pom.xml`, scope runtime/opcional |
+| Sin Flyway, Liquibase, OpenAPI, Checkstyle/Spotless, Docker ni CI | árbol del repositorio y `pom.xml` |
+
+Punto de entrada: `FerreclickBackendApplication`, que también registra CORS global para `HEAD`, `GET`, `PUT`, `POST`, `DELETE` y `PATCH`.
+
+No existe frontend en este repositorio. Hay evidencia de un consumidor Angular externo: `@CrossOrigin("http://localhost:4200")` en `FileController`, el commit `a2d78c4` (`Para las metricas del frontEnd`) y `FileService` contando archivos `.ts`.
+
+## 3. Arquitectura actual
+
+```text
+web/controller
+    -> service interfaces (service/*)
+        -> service/impl
+            -> persistence/repository
+            -> utils/DtoConverter
+            -> Cloudinary / JWT / otros servicios
+```
+
+Convenciones observadas:
+
+- El paquete de DTOs se llama `DTOs` con mayúscula: `DTOs/api/...`, `DTOs/security`, `DTOs/exception/support`.
+- `User` implementa `UserDetails`; `Role` implementa `GrantedAuthority`.
+- Las autoridades son `ROLE_CUSTOMER` / `ROLE_ADMIN` más los valores de `Permission.name` leídos desde la base de datos.
+- `WebSecurity` termina en `anyRequest().permitAll()`; la restricción real está en `@PreAuthorize("hasAuthority('...')")` de los controladores.
+- Las excepciones de dominio se traducen a HTTP únicamente en `GlobalExceptionHandler`.
+- La imagen del producto se guarda como URL en `Product.image`; además se inserta una fila en la tabla `image`, que hoy no se consulta ni se limpia.
+- `application.properties` fija `spring.profiles.active=dev`.
+
+## 4. Funcionalidades identificadas y estado
+
+| Funcionalidad | Estado | Evidencia / observación |
+|---|---|---|
+| Alta, consulta, actualización y borrado de productos; listado paginado | Implementada, aparentemente funcional | `ProductController`, `ProductServiceImpl`, `ProductRepository`; commits `d65aa14`, `be1d1c0`, `41f9887` |
+| Categorías de producto con CRUD y asociación producto↔categoría | Implementada con observaciones | `ProductCategoryController`, `ProductCategoryServiceImpl`; `getCategories()` devuelve 404 si no hay categorías |
+| Registro de usuarios con validación, BCrypt y creación de carrito inicial | Implementada parcialmente | `UserServiceImpl`; depende de que exista un `Role` y de que no sea `ADMIN` (`EntityFinderServiceImpl.getRoleByName`) |
+| Login JWT y filtro `Authorization: Bearer` | Implementada con observaciones | `AuthServiceImpl`, `JwtService`, `JwtAuthenticationFilter`; el login busca por email y carga `UserDetails` por username |
+| Logout | Implementada con defecto | `AuthServiceImpl.logout()` configura un `HttpSecurity` inyectado; no revoca el JWT y no hay token store |
+| Consulta de usuario por ID | Implementada | `GET /api/user/{userId}`, protegida en `WebSecurity` con `hasAuthority("user:read")` |
+| Carrito: añadir, leer, quitar, vaciar y “pagar” | Implementada parcialmente | `CartServiceImpl`; `pay` marca `completed=true`, crea otro carrito y no hay pasarela ni entidad `Order` |
+| Cantidad al añadir producto | Comportamiento determinado, a confirmar | El commit `2e187bc` cambió deliberadamente acumular por **sobrescribir** la cantidad |
+| Analítica: ingresos mensuales, top productos y distribución por categoría | Implementada con inconsistencias | `AnalyticsRepository`; ingresos filtran `completed=true`, los top no filtran; ingresos agrupan solo por mes, sin año |
+| Subida y borrado de imágenes en Cloudinary | Implementada parcialmente | `ImageServiceImpl`, `CloudinayServiceImpl`; la fila `Image` queda huérfana al borrar un producto; `prod` no define `cloudinary.folder` |
+| Endpoints `/api/contar-lineas*` | Implementada; utilidad de métricas | `FileController`, `FileService`; dependen de rutas absolutas del host vía `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH` |
+| Esquema y datos iniciales | Parcial | Hibernate `ddl-auto=update` crea tablas; no hay `data.sql`, Flyway ni roles/permisos sembrados |
+| Tests | Pendiente salvo humo | Solo `FerreclickBackendApplicationTests.contextLoads` |
+| Docker / Compose | Pendiente | No hay `Dockerfile`, `.dockerignore` ni `docker-compose.yml` |
+| CI | Pendiente | No hay `.github/workflows` |
+| README / documentación de API | Pendiente | No hay `README*`; `AGENTS.md` existe pero está sin commitear |
+
+No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend en este repositorio. No deben añadirse salvo decisión explícita.
+
+## 5. Problemas y mejoras propuestas
+
+### P0 — Bloqueantes
+
+1. **Instalación nueva no funcional por falta de datos esenciales.** No hay seed de `Role` ni `Permission`; `UserServiceImpl.registerUser()` llama a `getRoleByName()` y falla sin filas. Los `@PreAuthorize` tampoco pueden funcionar sin permisos en BD. → T-04, T-05.
+2. **Perfil `prod` incompleto.** `application-prod.properties` no define `cloudinary.folder`, pero `ImageServiceImpl` lo exige. Además usa `spring.user.datasource.driver-class-name`, clave no estándar. → T-07.
+
+### P1 — Necesarios
+
+3. **Test no hermético.** `contextLoads` exige MySQL, ocho variables y Cloudinary. → T-02.
+4. **Logout engañoso.** No revoca JWT y muta un `HttpSecurity` inyectado. → T-09.
+5. **Excepciones del filtro JWT fuera del advice.** `JwtAuthenticationFilter` captura solo `JwtException`; `UsernameNotFoundException` puede terminar como 500. → T-08.
+6. **Analítica inconsistente.** Ingresos usan solo carritos completados y agrupan por mes sin año; top productos/categorías incluyen carritos activos; productos suman `quantity` y categorías cuentan filas. → T-10.
+7. **Sin migraciones ni constraints únicos.** `User.email`, `User.username`, `Product.name`, `Category.name`, `Role.name` y `Permission.name` se validan solo en servicio. → T-04.
+8. **CI y Docker inexistentes; `.gitignore` no ignora `.env`.** → T-07, T-14, T-15, T-16.
+
+### P2 — Calidad y mantenibilidad
+
+9. `AuthServiceImpl.isLegalUser()` tiene nombre invertido: devuelve `true` cuando **no** es el mismo usuario. → T-11.
+10. `CartServiceImpl` repite la comprobación de propiedad y no hay constraint de carrito activo único. → T-11.
+11. `ProductServiceImpl` mezcla operaciones de BD con llamadas externas a Cloudinary dentro de transacciones. → T-12.
+12. La tabla `image` se inserta pero nunca se consulta ni se limpia. → T-12.
+13. `GlobalExceptionHandler` crece con un handler por excepción; es aceptable, pero sin jerarquía base. → T-12 como referencia de alcance; no se refactoriza en este plan.
+14. `FileService` duplica recorrido/conteo para Java y TypeScript. → solo si D7 conserva el endpoint; no se refactoriza en este plan.
+15. No hay configuración de logging; se usa la de Spring Boot por defecto. → P3, fuera del alcance aprobado.
+16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13.
+17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato hasta D6. → T-13.
+
+## 6. Fases, prioridades y dependencias
+
+| Fase | Objetivo | Tareas |
+|---|---|---|
+| 0. Fundamentos | Hacer ejecutable y observable el estado actual | T-01 → T-03 |
+| 1. Base reproducible | Esquema, seed y tests de integración | T-04 → T-06 |
+| 2. Correcciones | Bloqueos y defectos con evidencia | T-07 → T-12 |
+| 3. API | Contratos y CORS sin romper consumidores | T-13 |
+| 4. Portabilidad | Docker y Compose | T-14 → T-15 |
+| 5. CI | Integración continua | T-16 |
+| 6. Cierre | Documentación definitiva | T-17 |
+
+Prioridades:
+
+- **P0:** bloqueantes o críticos.
+- **P1:** necesarios para completar el proyecto.
+- **P2:** mejoras importantes de mantenibilidad.
+- **P3:** mejoras opcionales; no incluidas en las 17 tareas aprobadas.
+
+Dependencias:
+
+```text
+T-01
+ ├─ T-02 ─┬─ T-03 ─┬─ T-04 ─ T-05 ─ T-06
+ │        │        │            │
+ │        │        ├─ T-08      ├─ T-15
+ │        │        ├─ T-09      │
+ │        │        ├─ T-10      │
+ │        │        ├─ T-11      │
+ │        │        └─ T-12      │
+ │        └─ T-14 ──────────────┼─ T-16
+ ├─ T-07 ───────────────────────┘
+ ├─ T-13 (depende de D6)
+ └─ T-17 ← T-05, T-15, T-16
+```
+
+Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
+
+Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
+
+## 7. Catálogo de tareas
+
+### T-01 — Baseline y documentación mínima
+
+- **Objetivo:** dejar constancia del estado real y versionar `AGENTS.md`.
+- **Descripción:** crear `README.md` inicial con stack, comandos `./mvnw`, variables de entorno y estado conocido; commitear `AGENTS.md`. No inventar requerimientos.
+- **Prioridad:** P1. **Fase:** 0.
+- **Archivos:** `AGENTS.md`, `README.md`, `.gitignore` (incluido por autorización explícita del usuario).
+- **Dependencias:** ninguna.
+- **Criterios de aceptación:** el README coincide con `pom.xml` y `application-*.properties`.
+- **Verificación:** `git status --short` sin `AGENTS.md` suelto; revisión manual del README.
+
+### T-02 — Perfil de test hermético
+
+- **Objetivo:** que `./mvnw test` funcione sin MySQL ni secretos.
+- **Descripción:** añadir H2 en scope test, `src/test/resources/application-test.properties` con datasource en memoria, `ddl-auto=create-drop`, Cloudinary/JWT/folders dummy y `SECRET_KEY` de al menos 32 bytes; anotar el test con `@ActiveProfiles("test")` y mockear `ICloudinaryService`.
+- **Prioridad:** P1. **Fase:** 0.
+- **Archivos:** `pom.xml`, `src/test/resources/application-test.properties`, `FerreclickBackendApplicationTests`, nueva configuración de test.
+- **Dependencias:** T-01.
+- **Criterios de aceptación:** `./mvnw clean test` pasa en checkout limpio, sin variables de entorno.
+- **Verificación:** ejecutar con un entorno sin las variables actuales.
+
+### T-03 — Tests de caracterización
+
+- **Objetivo:** congelar el comportamiento actual antes de refactorizar.
+- **Descripción:** tests unitarios con JUnit/Mockito para sobrescritura de cantidad, pago simulado, `ADMIN` rechazado en registro, mapeo de excepciones, validaciones de DTO y authorities derivadas de rol+permisos. Añadir `@WebMvcTest` para endpoints críticos con servicios mockeados.
+- **Prioridad:** P1. **Fase:** 0.
+- **Archivos:** `src/test/java/...`.
+- **Dependencias:** T-02.
+- **Criterios de aceptación:** los tests documentan explícitamente los comportamientos actuales; ninguno falla.
+- **Verificación:** `./mvnw -Dtest=CartServiceImplTest,AuthServiceImplTest,ProductControllerTest test`.
+
+### T-04 — Flyway y baseline de esquema
+
+- **Objetivo:** esquema reproducible desde cero.
+- **Descripción:** añadir `flyway-core` y `flyway-mysql`; crear `V1__baseline.sql` con tablas y FKs derivadas de las entidades actuales; mantener `ddl-auto=update` solo durante la transición y pasar a `validate` en prod/test. Probar la migración contra una copia de una BD existente.
+- **Prioridad:** P0. **Fase:** 1.
+- **Archivos:** `pom.xml`, `application-*.properties`, `src/main/resources/db/migration/V1__baseline.sql`.
+- **Dependencias:** T-03.
+- **Criterios de aceptación:** una BD vacía queda con el esquema completo usando Flyway y el contexto arranca.
+- **Verificación:** `./mvnw test` con perfil `test` y Flyway habilitado.
+
+### T-05 — Seed esencial de roles y permisos
+
+- **Objetivo:** que registro y autorizaciones funcionen en una instalación nueva.
+- **Descripción:** `V2__seed_essential_data.sql` con `CUSTOMER`, `ADMIN` y los permisos usados en `@PreAuthorize`: `user:read`, `product:create|update|delete`, `category:create|update|delete`, `cart:add-product|read|remove-product|pay`. Las asignaciones por rol se definen con D3. Sin datos ficticios.
+- **Prioridad:** P0. **Fase:** 1.
+- **Archivos:** `src/main/resources/db/migration/V2__seed_essential_data.sql`.
+- **Dependencias:** T-04, D3. D8 puede afectar la política de roles.
+- **Criterios de aceptación:** tras `flyway migrate` existe al menos un `CUSTOMER` con los permisos necesarios; registro y login funcionan.
+- **Verificación:** test de integración que registre un usuario `CUSTOMER` y consulte sus authorities.
+
+### T-06 — Tests de integración de BD y analítica
+
+- **Objetivo:** validar JPQL, relaciones y datos sembrados.
+- **Descripción:** `@DataJpaTest` sobre H2 con dataset de carritos completados y activos; verificar consultas de `AnalyticsRepository` y cascades de `Product`, `ProductCategory` y `Cart`. Perfil opcional con Testcontainers MySQL para mayor fidelidad, no obligatorio en CI inicial.
+- **Prioridad:** P1. **Fase:** 1.
+- **Archivos:** `src/test/java/.../repository/*`, `src/test/resources/*.sql`.
+- **Dependencias:** T-04, T-05.
+- **Criterios de aceptación:** las consultas devuelven lo esperado con datos conocidos.
+- **Verificación:** `./mvnw -Dtest=AnalyticsRepositoryTest test`.
+
+### T-07 — Perfil `prod` arrancable
+
+- **Objetivo:** que `prod` no dependa de propiedades implícitas.
+- **Descripción:** añadir `cloudinary.folder=${CLOUDINARY_FOLDER}`, corregir o eliminar `spring.user.datasource.driver-class-name` y documentar `DB_*`. Añadir `.env` a `.gitignore` antes de crear `.env.example`.
+- **Prioridad:** P0. **Fase:** 2.
+- **Archivos:** `application-prod.properties`, `.gitignore`.
+- **Dependencias:** ninguna.
+- **Criterios de aceptación:** con las variables definidas, el contexto arranca con `--spring.profiles.active=prod`.
+- **Verificación:** `./mvnw spring-boot:run -Dspring-boot.run.profiles=prod` con variables de prueba.
+
+### T-08 — Errores JWT fuera del advice
+
+- **Objetivo:** respuestas 401 JSON consistentes.
+- **Descripción:** en `JwtAuthenticationFilter`, capturar también `UsernameNotFoundException`/`AuthenticationException` y escribir `ErrorResponse` con `SC_UNAUTHORIZED`, sin depender de `@RestControllerAdvice`.
+- **Prioridad:** P1. **Fase:** 2.
+- **Archivos:** `JwtAuthenticationFilter`, tests asociados.
+- **Dependencias:** T-03.
+- **Criterios de aceptación:** un token válido de usuario eliminado devuelve 401 con `{status,message,timestamp}`, no 500.
+- **Verificación:** test de filtro con `MockHttpServletRequest`.
+
+### T-09 — Comportamiento real de logout
+
+- **Objetivo:** eliminar la ilusión de revocación.
+- **Descripción:** quitar el `HttpSecurity` inyectado de `AuthServiceImpl` si no se implementa token store; documentar que `/api/auth/logout` solo limpia el contexto local y que el JWT sigue vigente hasta expirar. Si se decide revocar, hacerlo en tarea separada.
+- **Prioridad:** P1. **Fase:** 2.
+- **Archivos:** `AuthServiceImpl`, `AuthenticationController`, tests, README.
+- **Dependencias:** T-03, D9.
+- **Criterios de aceptación:** código y documentación coinciden; no queda configuración de logout inútil.
+- **Verificación:** test de login→logout→reuso de JWT según la decisión D9.
+
+### T-10 — Consistencia de analítica
+
+- **Objetivo:** métricas interpretables.
+- **Descripción:** según decisión, añadir año a `MonthlyRevenueDto` y agrupar por `YEAR`/`MONTH`; aplicar el mismo filtro `completed` a todas las consultas; definir si las categorías cuentan filas o suman unidades.
+- **Prioridad:** P1. **Fase:** 2.
+- **Archivos:** `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, DTOs, tests.
+- **Dependencias:** T-06, D4, D5.
+- **Criterios de aceptación:** dos años con el mismo mes no se mezclan; todas las métricas usan la misma definición de “completado”.
+- **Verificación:** `./mvnw -Dtest=AnalyticsRepositoryTest,AnalyticsServiceImplTest test`.
+
+### T-11 — Reglas de carrito
+
+- **Objetivo:** reducir confusión sin cambiar el contrato salvo decisión.
+- **Descripción:** renombrar `isLegalUser` a `isDifferentUser` conservando la lógica, extraer un helper de propiedad en `CartServiceImpl` y, solo con D1/D2, cambiar la cantidad a acumulativa y añadir constraint de carrito activo único.
+- **Prioridad:** P1. **Fase:** 2.
+- **Archivos:** `IAuthService`, `AuthServiceImpl`, `CartServiceImpl`, migración si aplica, tests.
+- **Dependencias:** T-03, D1, D2. D8 puede afectar la política de roles.
+- **Criterios de aceptación:** sin decisión, comportamiento idéntico y tests en verde; con decisión, reglas nuevas cubiertas por tests.
+- **Verificación:** `./mvnw -Dtest=CartServiceImplTest test`.
+
+### T-12 — Ciclo de vida de imágenes
+
+- **Objetivo:** evitar huérfanos remotos y en base de datos.
+- **Descripción:** decidir si la fila `Image` se elimina al borrar un producto; eliminar fila y objeto de Cloudinary con orden y compensación claros; reforzar `extractPublicId` con tests de URLs con transformaciones.
+- **Prioridad:** P2. **Fase:** 2.
+- **Archivos:** `ImageServiceImpl`, `CloudinayServiceImpl`, `ProductServiceImpl`, tests.
+- **Dependencias:** T-02.
+- **Criterios de aceptación:** borrar producto no deja fila `Image` ni objeto remoto cuando la operación tiene éxito; los fallos externos se reportan sin rollback silencioso.
+- **Verificación:** tests con `ICloudinaryService` mockeado.
+
+### T-13 — Contratos, OpenAPI y CORS
+
+- **Objetivo:** documentar lo que existe y corregir CORS sin romper clientes.
+- **Descripción:** añadir `springdoc-openapi-starter-webmvc-ui`, revisar `FerreclickBackendApplication.Myconfiguration` para permitir headers de autorización y exponer los headers necesarios; documentar `producId` como contrato actual. No aplicar envelope global sin D6.
+- **Prioridad:** P2. **Fase:** 3.
+- **Archivos:** `pom.xml`, configuración CORS, controladores si hace falta, README.
+- **Dependencias:** T-01, D6.
+- **Criterios de aceptación:** `/swagger-ui/index.html` lista todos los endpoints; el README señala que las respuestas de éxito no son uniformes.
+- **Verificación:** arranque local y revisión manual del contrato generado.
+
+### T-14 — Dockerfile multi-stage
+
+- **Objetivo:** imagen reproducible en Linux, macOS y Windows.
+- **Descripción:** etapa build con Maven 3.9.9/JDK 17 y etapa runtime con JRE 17, usuario no root, `./mvnw -B -ntp -DskipTests package`, copiar solo el jar; `.dockerignore` para `.git`, `target`, IDE y `.env`. Añadir actuator solo si se decide healthcheck HTTP.
+- **Prioridad:** P1. **Fase:** 4.
+- **Archivos:** `Dockerfile`, `.dockerignore`, `pom.xml` si se añade actuator.
+- **Dependencias:** T-02.
+- **Criterios de aceptación:** `docker build -t ferreclick-backend:dev .` tiene éxito; la imagen no contiene fuentes ni secretos.
+- **Verificación:** `docker run --rm -p 8080:8080 ...` con variables dummy.
+
+### T-15 — Docker Compose y variables
+
+- **Objetivo:** `docker compose up --build` funcione desde cero.
+- **Descripción:** servicios `db` (MySQL 8, healthcheck `mysqladmin ping`, volumen `mysql_data`) y `app` (`depends_on: condition: service_healthy`, `env_file: .env.example` copiado a `.env`). Las rutas `MY_*_FOLDER_PATH` deben montarse como volúmenes opcionales o desactivar los endpoints de métricas en Compose, según D7.
+- **Prioridad:** P1. **Fase:** 4.
+- **Archivos:** `docker-compose.yml`, `.env.example`, `.gitignore`, README.
+- **Dependencias:** T-04, T-05, T-07, T-14.
+- **Criterios de aceptación:** tras `docker compose down -v && docker compose up --build`, Flyway siembra roles/permisos y la app responde.
+- **Verificación:** `docker compose config` y prueba manual de `POST /api/user/register`.
+
+### T-16 — GitHub Actions CI
+
+- **Objetivo:** validar PRs y `main` sin secretos.
+- **Descripción:** workflow con `actions/checkout@v4`, `actions/setup-java@v4` (Temurin 17, caché Maven), `./mvnw -B -ntp clean verify` y `docker build` sin push. Ejecutar en `pull_request` a `main` y `push` a `main`. No añadir lint hasta que exista una herramienta elegida.
+- **Prioridad:** P1. **Fase:** 5.
+- **Archivos:** `.github/workflows/ci.yml`.
+- **Dependencias:** T-02, T-14.
+- **Criterios de aceptación:** CI verde en PR y `main`; ningún paso requiere Cloudinary ni MySQL externo.
+- **Verificación:** PR de prueba con el workflow.
+
+### T-17 — README definitivo y checklist de PR
+
+- **Objetivo:** documentación alineada con el código final.
+- **Descripción:** incluir prerrequisitos, `.env`, ejecución local con y sin Docker, migraciones, seed, comandos de test, arquitectura, endpoints, variables, CI y decisiones tomadas. Añadir checklist de PR: tests, migraciones revisadas y sin cambios de contrato no decididos.
+- **Prioridad:** P1. **Fase:** 6.
+- **Archivos:** `README.md`, `AGENTS.md` si cambian los comandos.
+- **Dependencias:** T-05, T-15, T-16.
+- **Criterios de aceptación:** una persona nueva puede arrancar el sistema siguiendo solo el README.
+- **Verificación:** revisión en sesión independiente sin contexto previo.
+
+### T-18 — Permiso de ejecución de `mvnw` (propuesta pendiente de aprobación)
+
+- **Objetivo:** que los comandos documentados `./mvnw ...` funcionen en un checkout limpio.
+- **Descripción:** cambiar el modo de `mvnw` de `100644` a `100755` en el índice de Git y verificar `git ls-files -s mvnw`. No cambia el contenido del script ni las dependencias.
+- **Prioridad:** P1. **Fase:** 0 (propuesta; requiere aprobación antes de ejecutarse).
+- **Archivos:** `mvnw` (solo metadatos de modo).
+- **Dependencias:** ninguna; debe resolverse antes de T-16 y de la verificación final de T-17.
+- **Criterios de aceptación:** `./mvnw -v` funciona sin `bash` ni `chmod` previos.
+- **Verificación:** checkout limpio y `git ls-files -s mvnw` con modo `100755`.
+
+## 8. Criterios generales de finalización
+
+1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
+2. `docker compose up --build` crea la BD, aplica migraciones, siembra datos esenciales y levanta la aplicación.
+3. CI pasa en PRs y en `main`; no publica imágenes ni despliega.
+4. No se cambian contratos existentes (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada.
+5. El comportamiento actual de cantidad, pago simulado y bloqueo de `ADMIN` se preserva o se cambia solo por decisión explícita.
+6. README, `AGENTS.md` y configuración coinciden con el código ejecutable.
+7. No se añaden inventario, órdenes, pasarela de pago, frontend ni Kubernetes.
+
+## 9. Riesgos
+
+| Riesgo | Mitigación | Tareas relacionadas |
+|---|---|---|
+| Cambiar `ddl-auto` rompa BDs existentes | Generar `V1` como baseline de la estructura actual y probar contra una copia antes de `validate` | T-04 |
+| Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
+| H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
+| Cambiar `producId` rompa el consumidor Angular | Documentar como contrato; cambiar solo con D6 y versión nueva | T-13 |
+| Quitar endpoints de métricas rompa consumo del frontend | Conservarlos detrás de perfil o volumen en Compose; no eliminar sin D7 | T-15 |
+| Llamadas a Cloudinary dentro de transacciones dejen estados inconsistentes | Tests con mock y compensación explícita | T-12 |
+| Logout parezca seguro cuando no revoca | Ajustar código y documentación según D9 | T-09 |
+| `.env` se commitee con secretos | Añadir `.env` a `.gitignore` antes de crear archivos locales | T-07, T-15 |
+
+## 10. Decisiones pendientes
+
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. Ninguna está resuelta; el detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+
+| ID | Tema | Afecta | Estado |
+|---|---|---|---|
+| D1 | Cantidad al añadir producto: sobrescribir o acumular | T-11 | Pendiente |
+| D2 | Pago: simulado o con pasarela/órdenes reales | T-11 | Pendiente |
+| D3 | Matriz exacta de permisos por rol | T-05, T-06 | Pendiente |
+| D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Pendiente |
+| D5 | Definición de “top” y conteo de categorías | T-10 | Pendiente |
+| D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
+| D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-15 | Pendiente |
+| D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Pendiente |
+| D9 | Logout con o sin revocación de JWT | T-09 | Pendiente |
+
+Hasta que se respondan, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.
