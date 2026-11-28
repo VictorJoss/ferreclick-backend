@@ -109,8 +109,8 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 13. `GlobalExceptionHandler` crece con un handler por excepción; es aceptable, pero sin jerarquía base. → T-12 como referencia de alcance; no se refactoriza en este plan.
 14. `FileService` duplica recorrido/conteo para Java y TypeScript. → A-08 conserva el endpoint en `dev`/`metrics`; no se refactoriza en este plan.
 15. No hay configuración de logging; se usa la de Spring Boot por defecto. → P3, fuera del alcance aprobado.
-16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13.
-17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato hasta D6. → T-13.
+16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13; A-17 conserva el formato en v1.
+17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato v1 según A-17; la estandarización se propone en V2 (T-20). → T-13.
 
 ## 6. Fases, prioridades y dependencias
 
@@ -144,17 +144,17 @@ T-01
  │        │        └─ T-12      │
  │        └─ T-14 ──────────────┼─ T-16
  ├─ T-07 ───────────────────────┘
- ├─ T-13 (depende de D6) ─ T-19 (propuesta)
+ ├─ T-13 (D6 resuelta por A-17) ─ T-19 (propuesta, absorbible por T-20)
  └─ T-17 ← T-05, T-15, T-16
 ```
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
-T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 puede ejecutarse sin cambiar contratos. D6 sigue pendiente para T-13 y D10 para una tarea futura.
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 sigue pendiente para una tarea futura.
 
 Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
 
-Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Estabilizarla cambiaría el contrato actual, por lo que se propone T-19, condicionada a D6. No modifica el total de 17 tareas aprobadas.
+Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, estabilizar el formato en v1 solo sería aceptable si el JSON resultante es idéntico; si cambia, debe hacerse en la V2 propuesta en T-20. No modifica el total de 17 tareas aprobadas.
 
 ## 7. Catálogo de tareas
 
@@ -251,7 +251,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-10 — Consistencia de analítica
 
 - **Objetivo:** métricas interpretables y restringidas a `ADMIN`.
-- **Descripción:** según A-11, las tres consultas filtran `completed=true` (carritos cerrados por el pago simulado, documentado como aproximación y no como pago real); ingresos agrupados por `YEAR`/`MONTH` con `year` en `MonthlyRevenueDto`; top productos y categorías suman `quantity` en lugar de contar filas. Según A-10, añadir `V3` con `analytics:read` asignado solo a `ADMIN`, sustituir los tres `@PreAuthorize("permitAll()")` por `hasAuthority('analytics:read')` y conservar las claves JSON actuales. README se actualizará al ejecutar la tarea. D6 sigue pendiente para el resto de contratos.
+- **Descripción:** según A-11, las tres consultas filtran `completed=true` (carritos cerrados por el pago simulado, documentado como aproximación y no como pago real); ingresos agrupados por `YEAR`/`MONTH` con `year` en `MonthlyRevenueDto`; top productos y categorías suman `quantity` en lugar de contar filas. Según A-10, añadir `V3` con `analytics:read` asignado solo a `ADMIN`, sustituir los tres `@PreAuthorize("permitAll()")` por `hasAuthority('analytics:read')` y conservar las claves JSON actuales. README se actualizará al ejecutar la tarea. D6 quedó resuelta posteriormente como A-17 para el resto de contratos.
 - **Prioridad:** P1. **Fase:** 2.
 - **Archivos:** `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, `AnalyticsController`, `src/main/resources/db/migration/V3__*.sql`, `SeedEssentialDataTest`, `AnalyticsRepositoryTest`, nuevos tests de servicio/seguridad, README.
 - **Dependencias:** T-06; D4 resuelta en A-10 y D5 resuelta en A-11. D6 no impide el campo aditivo `year`.
@@ -280,13 +280,13 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ### T-13 — Contratos, OpenAPI y CORS
 
-- **Objetivo:** documentar lo que existe y corregir CORS sin romper clientes.
-- **Descripción:** añadir `springdoc-openapi-starter-webmvc-ui`, revisar `FerreclickBackendApplication.Myconfiguration` para permitir headers de autorización y exponer los headers necesarios; documentar `producId` como contrato actual. No aplicar envelope global sin D6.
+- **Objetivo:** documentar lo que existe y parametrizar CORS sin romper clientes.
+- **Descripción:** añadir `springdoc-openapi-starter-webmvc-ui` y configurar el esquema Bearer JWT en la UI; documentar `producId` y los formatos de éxito no uniformes como contrato v1 según A-17. Según A-18, configurar `CORS_ALLOWED_ORIGINS` como lista separada por comas: `dev` y `test` usan `http://localhost:4200` por defecto, mientras `prod` exige la variable y rechaza `*`; declarar `Authorization` y `Content-Type` como headers permitidos, mantener los métodos actuales, exponer `Location` y conservar `allowCredentials=false`. Según A-19, Swagger/OpenAPI queda público en todos los perfiles. No aplicar envelope global ni renombrar `producId` en v1.
 - **Prioridad:** P2. **Fase:** 3.
-- **Archivos:** `pom.xml`, configuración CORS, controladores si hace falta, README.
-- **Dependencias:** T-01, D6.
-- **Criterios de aceptación:** `/swagger-ui/index.html` lista todos los endpoints; el README señala que las respuestas de éxito no son uniformes.
-- **Verificación:** arranque local y revisión manual del contrato generado.
+- **Archivos:** `pom.xml`, configuración CORS, configuración OpenAPI, `application-dev.properties`, `application-test.properties`, `application-prod.properties`, README.
+- **Dependencias:** T-01; D6 resuelta como A-17; A-18 revisada a fail-closed y A-19 registrada.
+- **Criterios de aceptación:** `/swagger-ui/index.html` lista todos los endpoints y permite enviar un JWT Bearer; `/v3/api-docs` está disponible sin restricción; el README documenta `CORS_ALLOWED_ORIGINS`, el separador por comas, el default de `dev`/`test`, la obligatoriedad en `prod`, la prohibición de `*` y los headers expuestos; las respuestas de éxito de v1 siguen sin ser uniformes y los contratos existentes no cambian.
+- **Verificación:** arranque local, revisión manual del contrato generado, tests de configuración CORS que comprueben el rechazo de `*` en `prod` y `bash ./mvnw -B -ntp clean verify` sin secretos. Los tests con perfil `prod` que arranquen el contexto completo deberán definir un valor dummy de la variable.
 
 ### T-14 — Dockerfile multi-stage
 
@@ -341,19 +341,29 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-19 — Serialización estable de páginas (propuesta pendiente de aprobación)
 
 - **Objetivo:** eliminar la dependencia de la estructura interna de `PageImpl` en las respuestas paginadas.
-- **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio o `PagedModel`, conservando el JSON actual salvo decisión D6; actualizar los tests de caracterización de `ProductController` y la documentación de contratos. No cambiar el contrato sin D6.
-- **Prioridad:** P2. **Fase:** 3 (propuesta; requiere aprobación y D6).
+- **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio o `PagedModel`, actualizando los tests de caracterización de `ProductController` y la documentación de contratos. Tras A-17, en v1 solo es aceptable si el JSON observado es idéntico; un formato nuevo debe implementarse en la V2 de T-20.
+- **Prioridad:** P2. **Fase:** 3 (propuesta; requiere aprobación).
 - **Archivos:** `ProductController`, DTOs de paginación, tests de `web/controller`, README.
-- **Dependencias:** T-13, D6. No afecta al total de 17 tareas aprobadas.
-- **Criterios de aceptación:** no queda el aviso de serialización inestable de Spring; el contrato se mantiene o cambia solo con D6 documentada.
+- **Dependencias:** T-13. No afecta al total de 17 tareas aprobadas.
+- **Criterios de aceptación:** no queda el aviso de serialización inestable de Spring; el contrato v1 se mantiene byte a byte o el cambio se realiza solo en V2 con decisión documentada.
 - **Verificación:** `bash ./mvnw -Dtest=ProductControllerTest test` y revisión del JSON devuelto.
+
+### T-20 — Estandarización de contratos en V2 (propuesta pendiente de aprobación)
+
+- **Objetivo:** ofrecer una superficie `/api/v2` con respuestas uniformes sin romper el consumidor actual de `/api/...`.
+- **Descripción:** definir e implementar el contrato V2 aprobado en A-17: prefijo `/api/v2/...`, envelope de éxito, códigos uniformes (`201 + body + Location` para altas, `200 + body` para lecturas y actualizaciones, `204` para borrados), paginación propia sin serializar `PageImpl` y decisión explícita sobre `id` frente a `producId`. Requiere definir el alcance de endpoints y el plan de migración del consumidor Angular fuera de este repositorio. T-19 quedaría absorbida si el formato de páginas cambia.
+- **Prioridad:** P2. **Fase:** 3 o posterior (propuesta; requiere aprobación y definición de contrato).
+- **Archivos:** nuevos controladores/DTOs versionados, tests de contrato, README, OpenAPI.
+- **Dependencias:** T-13 y aprobación del contrato V2. No modifica el total de 17 tareas aprobadas ni sustituye a T-19 salvo aprobación explícita.
+- **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales; V2 aplica el contrato acordado; la documentación distingue ambas versiones.
+- **Verificación:** tests de contrato para ambas superficies y `bash ./mvnw -B -ntp clean verify` sin secretos.
 
 ## 8. Criterios generales de finalización
 
 1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
 2. `docker compose up --build` crea la BD, aplica migraciones, siembra datos esenciales y levanta la aplicación.
 3. CI pasa en PRs y en `main`; no publica imágenes ni despliega.
-4. No se cambian contratos existentes (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada; única excepción autorizada: el campo aditivo `year` en `monthly-revenue` (A-11).
+4. No se cambian contratos existentes de v1 (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada; A-17 autoriza cambios solo en una V2 futura. Única excepción autorizada en v1: el campo aditivo `year` en `monthly-revenue` (A-11).
 5. El comportamiento actual de cantidad, pago simulado y bloqueo de `ADMIN` se preserva o se cambia solo por decisión explícita.
 6. README, `AGENTS.md` y configuración coinciden con el código ejecutable.
 7. No se añaden inventario, órdenes, pasarela de pago, frontend ni Kubernetes.
@@ -366,7 +376,8 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 | Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
 | Restringir analítica rompa al consumidor de métricas | A-10: el cliente web debe enviar un JWT de `ADMIN`; verificar 401/403/200 en T-10 | T-10 |
 | H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
-| Cambiar `producId` rompa el consumidor Angular | Documentar como contrato; cambiar solo con D6 y versión nueva | T-13 |
+| Cambiar `producId` rompa el consumidor Angular | Documentar como contrato v1 según A-17; cambiar solo en la V2 de T-20 | T-13, T-20 (propuesta) |
+| CORS quede abierto a cualquier origen en `prod` | A-18: exigir `CORS_ALLOWED_ORIGINS` sin default en `prod`, rechazar `*` y fallar en el arranque; default `http://localhost:4200` solo en `dev`/`test` | T-13 |
 | Quitar endpoints de métricas rompa consumo del frontend | A-08 los limita a `dev`/`metrics`; el cliente web se ajusta fuera de este repositorio | T-07, T-15 |
 | Llamadas a Cloudinary dentro de transacciones dejen estados inconsistentes | Tests con mock y compensación explícita | T-12 |
 | Logout parezca seguro cuando no revoca | Ajustar código y documentación según D9 | T-09 |
@@ -374,7 +385,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09; D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11; D11–D13 se crearon al preparar T-12. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13 y D11, D12 y D13 como A-14, A-15 y A-16. Siguen pendientes D6 y D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09; D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11; D11–D13 se crearon al preparar T-12. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13, D11, D12 y D13 como A-14, A-15 y A-16, y D6 como A-17. A-18 y A-19 son decisiones nuevas para T-13. Sigue pendiente solo D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -383,7 +394,7 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D3 | Matriz exacta de permisos por rol | T-05, T-06 | Resuelta (A-06) |
 | D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Resuelta (A-10) |
 | D5 | Definición de “top” y conteo de categorías | T-10 | Resuelta (A-11) |
-| D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |
+| D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Resuelta (A-17) |
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Resuelta (A-09) |
@@ -391,5 +402,7 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D11 | Limpieza de fila `Image` en borrado y reemplazo | T-12 | Resuelta (A-14) |
 | D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
 | D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
+
+A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la propuesta derivada de A-17 para estandarizar contratos en V2; T-19 queda condicionada a que su JSON sea idéntico al actual si se ejecuta en v1.
 
 Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.

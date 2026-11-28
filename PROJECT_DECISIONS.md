@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 16 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1, A-13 aprueba D2, A-14 aprueba D11, A-15 aprueba D12 y A-16 aprueba D13 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 19 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1, A-13 aprueba D2, A-14 aprueba D11, A-15 aprueba D12, A-16 aprueba D13 y A-17 aprueba D6 el 2026-11-28; A-18 y A-19 son decisiones nuevas para T-13. A-18 fue revisada antes de ejecutar T-13 para exigir orígenes explícitos en `prod` |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 2 | D6 y D10 |
-| Decisiones pendientes resueltas | 11 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13; D11 aprobada como A-14; D12 aprobada como A-15; D13 aprobada como A-16 |
+| Decisiones pendientes | 1 | D10 |
+| Decisiones pendientes resueltas | 12 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13; D11 aprobada como A-14; D12 aprobada como A-15; D13 aprobada como A-16; D6 aprobada como A-17 |
 
-Quedan pendientes D6 y D10. D11, D12 y D13 se crearon al preparar T-12 y quedaron resueltas antes de tocar código. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Queda pendiente solo D10. D11, D12 y D13 se crearon al preparar T-12 y quedaron resueltas antes de tocar código. D6 quedó resuelta como A-17 antes de iniciar T-13; A-18 y A-19 son decisiones nuevas, no numeradas en el plan original, tomadas para desbloquear la ejecución de T-13. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -91,7 +91,7 @@ Quedan pendientes D6 y D10. D11, D12 y D13 se crearon al preparar T-12 y quedaro
 - **Decisión:** las tres métricas usan solo carritos con `completed=true`, interpretados como carritos cerrados por el pago simulado y **no como pagos reales**. Ingresos: `SUM(ci.quantity * p.price)` agrupado por `YEAR` y `MONTH`, con `year` añadido a `MonthlyRevenueDto`. Top productos: `SUM(ci.quantity)`. Distribución por categorías: `SUM(ci.quantity)` en lugar de `COUNT(ci)`. Las cifras se documentan como una aproximación basada en carritos; se conservan las claves JSON `productName`, `totalSold` y `count` sin renombrarlas.
 - **Alternativas consideradas:** mantener la mezcla actual (ingresos completados, top y categorías con todos los carritos); incluir carritos activos en todas las métricas; contar filas de `cart_item` por categoría; renombrar `totalSold` a `totalAdded`.
 - **Justificación:** no hay pasarela de pago ni entidad `Order` (A-03), y `completed=true` lo fija `/api/cart/pay/{userId}`; es la aproximación más cercana a una compra disponible y permite un único criterio en las tres consultas. Agrupar por año evita mezclar el mismo mes de ejercicios distintos. Conservar las claves evita romper al consumidor actual.
-- **Consecuencias:** T-10 ajusta `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, las expectativas de `AnalyticsRepositoryTest` y añade cobertura de servicio y seguridad. El campo `year` es aditivo en v1; **D6 sigue pendiente** para el resto de contratos (`producId`, formatos de éxito y posible envelope). Las listas vacías siguen traduciéndose en 404 mediante `AnalyticsDataNotFoundException`, caso más frecuente al filtrar por completados. README se actualizará al implementar T-10, no en esta sesión de decisión.
+- **Consecuencias:** T-10 ajusta `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, las expectativas de `AnalyticsRepositoryTest` y añade cobertura de servicio y seguridad. El campo `year` es aditivo en v1; en ese momento **D6 seguía pendiente** para el resto de contratos (`producId`, formatos de éxito y posible envelope), y quedó resuelta después como A-17. Las listas vacías siguen traduciéndose en 404 mediante `AnalyticsDataNotFoundException`, caso más frecuente al filtrar por completados. README se actualizará al implementar T-10, no en esta sesión de decisión.
 
 ### A-12 — Cantidad al añadir producto existente (D1)
 
@@ -119,7 +119,7 @@ Quedan pendientes D6 y D10. D11, D12 y D13 se crearon al preparar T-12 y quedaro
 - **Decisión:** mantener la eliminación en Cloudinary dentro de la transacción de `ProductServiceImpl`, haciendo explícito el borrado remoto antes del borrado en BD. Si Cloudinary falla, se propaga `DeleteImageException`, se revierten los cambios en BD y se responde `500` con `{status,message,timestamp}` según el mapeo actual.
 - **Alternativas consideradas:** confirmar primero el borrado en BD y llamar a Cloudinary después; introducir un outbox con reintentos.
 - **Justificación:** preserva el contrato de error existente y evita que un producto desaparezca cuando falla la eliminación remota. La alternativa asíncrona añadiría tablas y procesos fuera del alcance aprobado.
-- **Consecuencias:** no se introduce cola ni estado persistente. El mecanismo cubre fallos de Cloudinary, no promete atomicidad distribuida ante un fallo de commit posterior. D6 sigue pendiente y no se cambian formatos de respuesta.
+- **Consecuencias:** no se introduce cola ni estado persistente. El mecanismo cubre fallos de Cloudinary, no promete atomicidad distribuida ante un fallo de commit posterior. En ese momento D6 seguía pendiente y no se cambiaron formatos de respuesta; la decisión posterior fue A-17.
 
 ### A-16 — Formatos aceptados por `extractPublicId` (D13)
 
@@ -127,6 +127,27 @@ Quedan pendientes D6 y D10. D11, D12 y D13 se crearon al preparar T-12 y quedaro
 - **Alternativas consideradas:** aceptar solo la URL canónica; omitir el borrado remoto cuando no se pueda interpretar la URL.
 - **Justificación:** el parser actual puede extraer un `publicId` incorrecto y, como `getOptions` añade la carpeta, podría borrar otro objeto. Fallar explícitamente es más seguro que borrar de forma silenciosa.
 - **Consecuencias:** T-12 añade tests para los formatos acordados y para una URL inválida; se conserva el `500` actual de `DeleteImageException` y no se cambian contratos.
+
+### A-17 — Contratos de v1 y estandarización futura en V2 (D6)
+
+- **Decisión:** conservar los contratos actuales de `/api/...` —`producId`, códigos de éxito mezclados, formatos directos, serialización de `PageImpl` y cuerpo de errores `{status,message,timestamp}`— y documentarlos tal como son en T-13. La estandarización se hará en una superficie **V2** separada, propuesta como T-20, no en v1 ni dentro de T-13.
+- **Alternativas consideradas:** conservar y documentar v1; estandarizar directamente en v1; estandarizar en `/api/v2` desde T-13.
+- **Justificación:** el usuario quiere estandarizar como buena práctica, pero aún no están definidos el envelope, la paginación, el renombrado de `producId` ni la migración del consumidor Angular. Cambiar v1 ahora rompería contratos caracterizados sin una ruta de migración acordada.
+- **Consecuencias:** T-13 queda limitada a OpenAPI, documentación y CORS; no cambia `producId`, códigos, formatos ni paginación. T-19 solo tendría sentido en v1 si demuestra un JSON idéntico; si el formato debe cambiar, se absorbe en T-20. T-20 queda como propuesta no aprobada ni contabilizada en el total de 17 tareas. El campo aditivo `year` de A-11 se conserva. No se modifica código en esta sesión de decisión.
+
+### A-18 — CORS parametrizado y fail-closed en `prod`
+
+- **Decisión:** configurar los orígenes permitidos mediante `CORS_ALLOWED_ORIGINS`, una lista separada por comas. Los perfiles `dev` y `test` usan `http://localhost:4200` como valor por defecto; `prod` no tiene valor por defecto y la aplicación debe fallar en el arranque si la variable falta o si contiene `*`. T-13 hará explícitos los headers de petición `Authorization` y `Content-Type`, mantendrá los métodos actuales (`HEAD`, `GET`, `PUT`, `POST`, `DELETE`, `PATCH`), expondrá `Location` y dejará `allowCredentials=false` porque la autenticación es Bearer, no cookie.
+- **Alternativas consideradas:** conservar el valor por defecto `*` de la redacción inicial de esta decisión; fijar una lista literal en código; restringir por perfil sin variable de entorno; mantener `*` en `allowedHeaders` sin declarar `Authorization`.
+- **Justificación:** el usuario no puede aportar aún los dominios definitivos, pero externalizarlos es buena práctica. Un default global `*` sería fail-open: si nadie configura entorno en `prod`, la API quedaría abierta a cualquier origen sin aviso. `http://localhost:4200` cubre el consumidor Angular conocido y conserva tests herméticos; exigir la variable en `prod` obliga a decidir los orígenes reales antes de desplegar. `Authorization` deja de estar implícito y `Location` no pertenece a los headers CORS “safelisted”, por lo que hoy un frontend de otro origen no puede leerlo aunque `POST /api/product-categories` lo devuelve.
+- **Consecuencias:** la implementación usará el valor por defecto solo en `dev`/`test` y exigirá la variable en `prod`, rechazando `*`; los tests que arranquen el contexto con perfil `prod` deberán aportar un valor dummy. El README documentará la variable, el separador por comas, los defaults de `dev`/`test` y la prohibición de `*` en `prod`. Esta redacción sustituye la inicial con valor por defecto `*` y quedó corregida el 2026-11-28, antes de ejecutar T-13. No se modifica `WebSecurity`, `anyRequest().permitAll()` ni los `@PreAuthorize`. No se modifica código en esta sesión de decisión.
+
+### A-19 — Swagger/OpenAPI público por ahora
+
+- **Decisión:** habilitar `/swagger-ui/index.html` y `/v3/api-docs` sin restricción por perfil ni por autoridad mientras no se decida lo contrario.
+- **Alternativas consideradas:** público solo en `dev`, `test` y `metrics`, siguiendo el criterio de A-08; deshabilitarlo en `prod`; protegerlo con una autoridad específica.
+- **Justificación:** es coherente con el `anyRequest().permitAll()` actual y con una UI que solo publica documentación; no existe una autoridad previa para las rutas de Swagger. El usuario eligió mantenerlo público “por ahora”.
+- **Consecuencias:** T-13 configurará el esquema Bearer JWT para probar endpoints protegidos desde la UI y dejará las rutas de documentación accesibles en todos los perfiles. Queda registrada para revisión futura la conveniencia de restringir o deshabilitar Swagger en `prod`. No se cambian endpoints de negocio, DTOs ni reglas de autorización. No se modifica código en esta sesión de decisión.
 
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
@@ -165,7 +186,7 @@ Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecut
 - **Recomendación:** añadir `springdoc-openapi-starter-webmvc-ui`, documentar el contrato real y ajustar CORS; no introducir envelope global.
 - **Alternativas:** estandarizar respuestas de inmediato; no documentar API.
 - **Justificación:** hay un consumidor Angular externo y el contrato actual incluye particularidades como `producId`.
-- **Consecuencias:** la documentación reflejará irregularidades hasta que D6 autorice una versión nueva.
+- **Consecuencias:** la documentación reflejará irregularidades de v1 porque A-17 autoriza conservarlas; la estandarización se valorará en T-20 para V2. A-18 y A-19 fijan CORS y la visibilidad de Swagger para T-13.
 
 ### R-06 — Correcciones puntuales y logging por defecto (T-08..T-12)
 
@@ -185,7 +206,7 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Resuelta por A-06 | T-05 ya puede definir asignaciones definitivas | Resuelta el 2026-11-28 |
 | D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad; exigir solo autenticación | Resuelta por A-10 | T-10 añade `analytics:read` solo para `ADMIN` | Resuelta el 2026-11-28 |
 | D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Resuelta por A-11 | T-10 unifica criterios, añade año y documenta la aproximación | Resuelta el 2026-11-28 |
-| D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
+| D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Resuelta por A-17: conservar v1 y documentarlo; cualquier envelope solo en V2 (T-20 propuesta) | T-13 documenta formatos sin cambiarlos | Resuelta el 2026-11-28 |
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Resuelta por A-09 | T-09 documenta la no revocación y elimina la configuración inútil | Resuelta el 2026-11-28 |
@@ -199,6 +220,10 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 > D10 se creó el 2026-11-28 al resolver D1/D2. T-11 deja explícitamente fuera el constraint de carrito activo único: hoy no existe en `V1` y `getActiveCart()` solo toma el primer carrito no completado con `findFirst()`. Exigirlo en base de datos requiere decidir el mecanismo y qué hacer con duplicados existentes.
 
 > D11, D12 y D13 se crearon el 2026-11-28 al preparar T-12. No estaban numeradas en el plan original; quedaron resueltas como A-14, A-15 y A-16 antes de modificar código.
+
+> D6 quedó resuelta el 2026-11-28 como A-17, antes de iniciar T-13. El usuario eligió conservar los contratos de v1 y estandarizar en una V2 futura, todavía no aprobada.
+
+> A-18 y A-19 son decisiones nuevas del 2026-11-28 para T-13: CORS parametrizado por `CORS_ALLOWED_ORIGINS` con default `http://localhost:4200` en `dev`/`test` y sin valor por defecto en `prod`, donde `*` está prohibido; Swagger/OpenAPI queda público por ahora. A-18 se revisó antes de ejecutar T-13 para evitar un default fail-open. No sustituyen a D10, que sigue pendiente.
 
 ## 5. Historial de decisiones
 
@@ -214,3 +239,5 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D1 y D2: conservar la sobrescritura de cantidad y mantener el pago simulado. Se registran como A-12 y A-13. T-11 queda desbloqueada sin cambios de reglas de negocio. |
 | 2026-11-28 | Se crea D10 para el constraint de carrito activo único y se acuerda dejarlo fuera de T-11. Sigue pendiente; no se modifica código ni esquema. |
 | 2026-11-28 | El usuario aprueba D11, D12 y D13: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Se registran como A-14, A-15 y A-16. T-12 queda desbloqueada; solo documentación, sin código. |
+| 2026-11-28 | El usuario resuelve D6: conservar contratos de v1 y estandarizar en V2 como tarea separada (A-17, T-20 propuesta). Además decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` (A-18) y mantener Swagger/OpenAPI público por ahora (A-19). Solo documentación; T-13 queda desbloqueada sin cambiar contratos. |
+| 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*`; `dev`/`test` usan `http://localhost:4200` y `prod` exige orígenes explícitos sin comodín. T-13 queda con política CORS fail-closed. Solo documentación. |

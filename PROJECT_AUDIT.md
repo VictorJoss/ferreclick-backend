@@ -32,7 +32,7 @@ Este documento no registra resultados de auditoría todavía. Define los criteri
 | 0. Fundamentos | T-01, T-02, T-03 | README inicial; `./mvnw clean test` sin entorno externo; tests de caracterización en verde | Pendiente | — |
 | 1. Base reproducible | T-04, T-05, T-06 | `V1`, `V2`, arranque con BD vacía; tests de repositorio y analítica | Pendiente | — |
 | 2. Correcciones | T-07, T-08, T-09, T-10, T-11, T-12 | Arranque `prod`; 401 JSON del filtro; comportamiento de logout según D9; métricas según D4/D5; carrito según D1/D2/D8; imágenes sin huérfanos | Pendiente | — |
-| 3. API | T-13 | OpenAPI accesible; CORS revisado; contratos sin cambios no autorizados por D6 | Pendiente | — |
+| 3. API | T-13 | OpenAPI accesible y público según A-19; CORS parametrizado con default solo en `dev`/`test` y orígenes obligatorios sin `*` en `prod` según A-18; contratos v1 sin cambios no autorizados por A-17 | Pendiente | — |
 | 4. Portabilidad | T-14, T-15 | Imagen construida; Compose con healthcheck, volumen y seed; rutas de métricas según D7 | Pendiente | — |
 | 5. CI | T-16 | Workflow en PR y `main`; sin secretos; `docker build` sin push | Pendiente | — |
 | 6. Cierre | T-17 | README final reproducible por persona nueva; checklist de PR aplicado | Pendiente | — |
