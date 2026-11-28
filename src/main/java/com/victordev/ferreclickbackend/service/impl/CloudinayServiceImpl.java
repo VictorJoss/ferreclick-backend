@@ -1,21 +1,27 @@
 package com.victordev.ferreclickbackend.service.impl;
 
 import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.StringUtils;
 import com.victordev.ferreclickbackend.exceptions.cloudinary.CloudinaryException;
+import com.victordev.ferreclickbackend.exceptions.files.DeleteImageException;
 import com.victordev.ferreclickbackend.service.ICloudinaryService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Implementación del servicio de Cloudinary que proporciona métodos para subir y eliminar archivos.
  */
 @Service
 public class CloudinayServiceImpl implements ICloudinaryService {
+
+    private static final Pattern SIGNATURE_SEGMENT = Pattern.compile("s--[^/]+--");
 
     /**
      * Instancia de Cloudinary.
@@ -49,7 +55,7 @@ public class CloudinayServiceImpl implements ICloudinaryService {
     @Override
     public void deleteFile(String urlFile, String folderName) {
         try {
-            String publicId = extractPublicId(urlFile);
+            String publicId = extractPublicId(urlFile, folderName);
             Map result = cloudinary.uploader().destroy(publicId, getOptions(folderName));
 
             if (!"ok".equals(result.get("result"))) {
@@ -72,40 +78,95 @@ public class CloudinayServiceImpl implements ICloudinaryService {
     }
 
     /**
-     * Extrae el public ID de un URL de Cloudinary.
+     * Extrae el public ID relativo a {@code folderName} de una URL de Cloudinary.
+     * Se ignoran el segmento de firma, las transformaciones, la versión y los parámetros de consulta.
      * @param url URL del archivo en Cloudinary.
-     * @return Public ID del archivo.
+     * @param folderName Carpeta configurada para el archivo.
+     * @return Public ID relativo a la carpeta.
      */
-    private String extractPublicId(String url) {
-        if (url == null || url.isEmpty()) {
-            throw new IllegalArgumentException("The URL cannot be null or empty");
+    private String extractPublicId(String url, String folderName) {
+        if (url == null || url.isBlank()) {
+            throw new DeleteImageException("The image URL cannot be null or empty");
+        }
+        if (folderName == null || folderName.isBlank()) {
+            throw new DeleteImageException("The Cloudinary folder cannot be null or empty");
         }
 
-        String expectedPrefix = "/upload/";
-        int startIndex = url.indexOf(expectedPrefix);
-
-        if (startIndex == -1) {
-            throw new IllegalArgumentException("The provided URL does not contain '/upload/'");
+        String path = url;
+        int queryIndex = path.indexOf('?');
+        if (queryIndex >= 0) {
+            path = path.substring(0, queryIndex);
+        }
+        int fragmentIndex = path.indexOf('#');
+        if (fragmentIndex >= 0) {
+            path = path.substring(0, fragmentIndex);
         }
 
-        startIndex += expectedPrefix.length();
-        int folderEndIndex = url.indexOf('/', startIndex);
-
-        if (folderEndIndex == -1) {
-            throw new IllegalArgumentException("The provided URL does not have a valid format");
+        String uploadPrefix = "/upload/";
+        int uploadIndex = path.indexOf(uploadPrefix);
+        if (uploadIndex < 0) {
+            throw new DeleteImageException("The image URL does not contain '/upload/': " + url);
         }
 
-        int endIndex = url.indexOf('?', folderEndIndex + 1);
-        if (endIndex == -1) {
-            endIndex = url.length();
+        String[] segments = splitSegments(path.substring(uploadIndex + uploadPrefix.length()));
+        String[] folderSegments = splitSegments(folderName);
+        if (folderSegments.length == 0) {
+            throw new DeleteImageException("The Cloudinary folder is invalid: " + folderName);
         }
 
-        String publicId = url.substring(folderEndIndex + 1, endIndex);
+        for (int i = 0; i <= segments.length - folderSegments.length; i++) {
+            if (!startsWithFolder(segments, i, folderSegments) || !isPrelude(segments, i)) {
+                continue;
+            }
 
-        if (publicId.isEmpty()) {
-            throw new IllegalArgumentException("Could not extract a valid public ID from the URL");
+            String[] publicIdSegments = Arrays.copyOfRange(segments, i + folderSegments.length, segments.length);
+            if (publicIdSegments.length == 0) {
+                continue;
+            }
+
+            String publicId = removeFormat(String.join("/", publicIdSegments));
+            if (!publicId.isEmpty()) {
+                return publicId;
+            }
         }
 
-        return publicId;
+        throw new DeleteImageException(
+                "Could not extract a public ID relative to folder '" + folderName + "' from URL: " + url);
+    }
+
+    private String[] splitSegments(String value) {
+        return Arrays.stream(value.split("/"))
+                .filter(segment -> !segment.isEmpty())
+                .toArray(String[]::new);
+    }
+
+    private boolean startsWithFolder(String[] segments, int startIndex, String[] folderSegments) {
+        for (int i = 0; i < folderSegments.length; i++) {
+            if (!folderSegments[i].equals(segments[startIndex + i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isPrelude(String[] segments, int folderStartIndex) {
+        for (int i = 0; i < folderStartIndex; i++) {
+            String segment = segments[i];
+            if (!SIGNATURE_SEGMENT.matcher(segment).matches()
+                    && !StringUtils.startWithVersionString(segment)
+                    && !segment.contains("_")
+                    && !segment.contains(":")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String removeFormat(String identifier) {
+        int lastSlash = identifier.lastIndexOf('/');
+        int lastDot = identifier.lastIndexOf('.');
+        return lastDot > lastSlash && lastDot < identifier.length() - 1
+                ? identifier.substring(0, lastDot)
+                : identifier;
     }
 }

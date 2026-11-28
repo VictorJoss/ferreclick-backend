@@ -69,5 +69,6 @@ public class ImageServiceImpl implements ImageService {
         } catch (Exception e) {
             throw new DeleteImageException("Error deleting image: " + e.getMessage());
         }
+        imageRepository.deleteAllByUrl(imageUrl);
     }
 }

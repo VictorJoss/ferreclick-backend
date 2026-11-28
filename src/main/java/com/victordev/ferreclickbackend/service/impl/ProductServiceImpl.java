@@ -140,8 +140,8 @@ public class ProductServiceImpl implements IProductService {
     public void deleteProduct(Long productId){
         Product product = entityFinderService.getProductById(productId);
         try {
-            productRepository.deleteById(product.getId());
             imageService.deleteImage(product.getImage());
+            productRepository.deleteById(product.getId());
         } catch (DataIntegrityViolationException e) {
             throw new ProductException("Cannot delete product with id: " + productId + " due to data integrity constraints", e);
         }

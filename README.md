@@ -118,7 +118,7 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 - Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización, `FlywayBaselineTest` y `SeedEssentialDataTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es un campo aditivo autorizado, pero el resto de contratos de respuesta siguen sujetos a D6.
-- La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.
+- Al borrar un producto o reemplazar su imagen se elimina el objeto de Cloudinary antes de modificar la BD y se borran todas las filas de `image` con la URL exacta anterior (A-14/A-15). Si Cloudinary falla, se conservan producto y fila y se responde `500`; no hay atomicidad distribuida ni outbox. El `publicId` se deriva de URLs canónicas, con transformación, versión o firma; una URL no interpretable falla explícitamente (A-16).
 - Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes.
 
 ## Comportamientos a preservar
