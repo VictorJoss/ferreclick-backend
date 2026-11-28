@@ -1,6 +1,6 @@
 # ferreclick-backend
 
-Backend de e-commerce construido con Spring Boot. Este README describe el estado **actual** del repositorio como baseline; las limitaciones listadas al final son conocidas y no se han corregido en esta versión.
+Backend de e-commerce construido con Spring Boot. Este README describe el estado **actual** del repositorio tras la incorporación de Flyway; las limitaciones listadas al final son conocidas y siguen pendientes de las siguientes tareas del plan.
 
 ## Stack
 
@@ -14,10 +14,12 @@ Backend de e-commerce construido con Spring Boot. Este README describe el estado
 | Cloudinary | `cloudinary-http5` 2.0.0 |
 | JWT | JJWT 0.12.6 (`api`, `impl`, `jackson`) |
 | Lombok | `pom.xml` |
+| Flyway | `flyway-core` y `flyway-mysql`, gestionados por Spring Boot 3.3.5 |
 | Tests | JUnit 5, Spring Boot Test y `spring-security-test` |
+| H2 | Base de datos en memoria para el perfil `test` |
 | DevTools | `runtime`, opcional |
 
-No hay Dockerfile, Docker Compose, CI, OpenAPI ni herramientas de migración en este repositorio.
+No hay Dockerfile, Docker Compose, CI ni OpenAPI en este repositorio. El esquema se gestiona con migraciones de Flyway.
 
 ## Comandos
 
@@ -43,7 +45,7 @@ En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`. En este checkout `mvnw` tie
 
 ### Perfil `dev`
 
-La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. `spring.jpa.hibernate.ddl-auto=update`.
+La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica el esquema.
 
 Variables de entorno obligatorias, sin valores por defecto:
 
@@ -72,11 +74,11 @@ Variables de entorno obligatorias, sin valores por defecto:
 
 También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EXPIRATION_IN_MINUTES` y `SECRET_KEY`.
 
-**Importante:** el perfil `prod` no define `cloudinary.folder`, aunque el servicio de imágenes lo necesita. Debe pasarse externamente, por ejemplo con `-Dcloudinary.folder=<carpeta>`. Además, la propiedad `spring.user.datasource.driver-class-name` no es la clave estándar de Spring Boot.
+**Importante:** el perfil `prod` no define `cloudinary.folder`, aunque el servicio de imágenes lo necesita. Debe pasarse externamente, por ejemplo con `-Dcloudinary.folder=<carpeta>`. Además, la propiedad `spring.user.datasource.driver-class-name` no es la clave estándar de Spring Boot. El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1` o la base existente y las entidades impide el arranque.
 
 ### Perfil `test`
 
-Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, `ddl-auto=create-drop` y valores dummy para Cloudinary, rutas y JWT. El test de contexto mockea `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
 
 ## Arquitectura
 
@@ -103,9 +105,9 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 
 ## Estado conocido y limitaciones
 
-- El esquema se crea con `ddl-auto=update`. No hay Flyway, Liquibase ni migraciones versionadas.
+- El esquema se crea con la migración `V1__baseline.sql` de Flyway. `dev` mantiene `ddl-auto=update` durante la transición; `prod` y `test` usan `validate`. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica `V1`.
 - No hay datos esenciales sembrados: una instalación nueva no crea `Role` ni `Permission`. El registro depende de que exista un rol y rechaza `ADMIN`; las autorizaciones dependen de permisos en base de datos.
-- El único test es `FerreclickBackendApplicationTests.contextLoads`; usa el perfil `test` con H2 y ya no depende de MySQL ni de variables de entorno. Todavía no hay tests de lógica de negocio.
+- Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización y `FlywayBaselineTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son inconsistentes: los ingresos filtran carritos completados y agrupan solo por mes, mientras que los top productos/categorías incluyen carritos activos.
 - La tabla `image` se inserta al subir imágenes, pero no se consulta ni se limpia al borrar un producto.

@@ -6,9 +6,9 @@
 
 ## Local/test prerequisites
 - `application.properties` activates `dev`: MySQL at `jdbc:mysql://localhost:3306/db_hyt3` (root/root).
-- App startup and the only test (`@SpringBootTest contextLoads`) need MySQL plus these env vars from `application-dev.properties` (no defaults): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `MY_JAVA_FOLDER_PATH`, `MY_FRONT_FOLDER_PATH`, `EXPIRATION_IN_MINUTES`, `SECRET_KEY`. `SECRET_KEY` must be >= 32 bytes for JJWT HS256.
+- App startup with the default `dev` profile needs MySQL plus these env vars from `application-dev.properties` (no defaults): `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `MY_JAVA_FOLDER_PATH`, `MY_FRONT_FOLDER_PATH`, `EXPIRATION_IN_MINUTES`, `SECRET_KEY`. `SECRET_KEY` must be >= 32 bytes for JJWT HS256. `./mvnw test` uses the hermetic `test` profile and needs neither MySQL nor these variables.
 - `prod` additionally needs `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, but does not define `cloudinary.folder`; pass that property externally if using prod.
-- `ddl-auto=update` in both profiles; no Flyway/Liquibase/migrations. Schema changes come from editing entities.
+- Flyway manages the schema from `V1__baseline.sql`: `dev` keeps `ddl-auto=update` during the transition, while `prod` and `test` use `validate`. Existing databases are baselined at version 1; further schema changes require new migrations, not only entity edits.
 
 ## Architecture / auth
 - Flow: `web/controller` -> `service` interfaces -> `service/impl`; `persistence/{entity,repository}`. DTO package is capitalized `DTOs` (`DTOs/api/...`, `DTOs/security`).
