@@ -11,17 +11,17 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | En curso (4/6 tareas completadas) |
-| Progreso global | 10/17 tareas completadas |
-| Ejecución en esta sesión | D1 y D2 resueltas como A-12 y A-13; D10 creada y dejada fuera de T-11; solo documentación, sin cambios de código |
+| Estado de la fase actual | En curso (5/6 tareas completadas) |
+| Progreso global | 11/17 tareas completadas |
+| Ejecución en esta sesión | T-11 implementada y verificada en `refactor/t11-reglas-carrito`; sin commit, fusión ni push |
 
-T-01 a T-10 quedan completadas. T-11..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-11 está verificada pero permanece sin commitear en su rama. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno por dependencias para T-11: D1 y D2 quedaron resueltas como A-12 y A-13, por lo que se ejecutará sin cambiar reglas de negocio. D10 queda fuera de su alcance.
+- Ninguno para T-11: quedó completada y verificada en `refactor/t11-reglas-carrito`, sin commit. D10 sigue fuera de su alcance.
 - Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
@@ -73,8 +73,8 @@ D10 se creó el 2026-11-28 y sigue pendiente: garantizar un único carrito activ
 | T-08 | 2 | P1 | Completada | Sin push |
 | T-09 | 2 | P1 | Completada | Sin push |
 | T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
-| T-11 | 2 | P1 | Pendiente | D1/D2 resueltas (A-12/A-13); D8 resuelta (A-07); D10 fuera de alcance |
-| T-12 | 2 | P2 | Pendiente | Ninguno |
+| T-11 | 2 | P1 | Completada (sin commit) | A-12/A-13/A-07 aplicadas; D10 fuera de alcance |
+| T-12 | 2 | P2 | Pendiente | Requiere confirmar el criterio de borrado de la fila `Image` |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
@@ -91,18 +91,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 2 | 0 | 4 |
+| 2 | Correcciones | 1 | 0 | 5 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **7** | **0** | **10** |
+| **Total** |  | **6** | **0** | **11** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La siguiente tarea prioritaria es **T-11 — Reglas de carrito**, ya desbloqueada por A-12 y A-13 y sin cambios de reglas de negocio. T-12 sigue requiriendo confirmar el criterio de borrado de la fila `Image`; D6 continúa pendiente para T-13 y D10 para una tarea futura. T-10 quedó commiteada como `27bffa7` y fusionada en `main` sin push.
+La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), pendiente de confirmar el criterio de borrado de la fila `Image`. T-11 quedó completada y verificada en `refactor/t11-reglas-carrito`, sin commit. D6 continúa pendiente para T-13 y D10 para una tarea futura.
 
 ## Registro de ejecución
 
@@ -218,6 +218,17 @@ La siguiente tarea prioritaria es **T-11 — Reglas de carrito**, ya desbloquead
 - **Commits:** `27bffa7` — `fix: make analytics consistent and admin-only`. Fusionada en `main` con `--ff-only`; no se hizo push.
 - **Pendientes/bloqueos:** la validación se realizó solo con H2 y `ddl-auto=validate`; no hay MySQL real en este entorno. El consumidor Angular debe ajustarse fuera de este repositorio por A-10. D6 permanece sin resolver para cualquier cambio de contrato adicional; `year` es el único campo aditivo autorizado.
 
+### T-11 — Reglas de carrito
+
+- **Estado:** completada y verificada; sin commit, fusión ni push.
+- **Rama:** `refactor/t11-reglas-carrito` (creada desde `main` en `72d8d36`).
+- **Cambios realizados:** renombrado `isLegalUser` a `isDifferentUser` en `IAuthService`, `AuthServiceImpl` y sus tests, conservando la semántica heredada (`true` significa usuario distinto). `CartServiceImpl` centraliza la comprobación en `verifyOwnership(userId, message)` y pasa el mensaje existente de cada operación, por lo que no cambian los textos de error. No se modificaron la sobrescritura de cantidad, el pago simulado, DTOs, endpoints ni esquema.
+- **Archivos afectados:** `IAuthService.java`, `AuthServiceImpl.java`, `CartServiceImpl.java`, `AuthServiceImplTest.java`, `CartServiceImplTest.java`. Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=CartServiceImplTest,AuthServiceImplTest test` (9 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (61 tests), con las ocho variables externas eliminadas del entorno. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 61 tests, 0 fallos, 0 errores, 0 omitidos. Sin regresiones en los tests de caracterización ni de integración. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
+- **Commit:** ninguno; no se autorizó commit, fusión ni push en esta sesión.
+- **Pendientes/bloqueos:** D10 sigue pendiente y fuera de alcance; no se añadió constraint de carrito activo único. T-12 queda como siguiente tarea, condicionada a confirmar el criterio de borrado de la fila `Image`.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -241,3 +252,4 @@ La siguiente tarea prioritaria es **T-11 — Reglas de carrito**, ya desbloquead
 | 2026-11-28 | T-10 completada en `feature/t10-consistencia-analitica`: `analytics:read` restringe la analítica a `ADMIN`, `V3` siembra el permiso y las métricas usan carritos completados con `year` aditivo. `clean verify` con 61 tests en verde y sin secretos. Commit `27bffa7`, fusionada en `main` con `--ff-only`, sin push. Fase 2: 4/6. |
 | 2026-11-28 | D1 y D2 resueltas por el usuario como A-12 y A-13: conservar la sobrescritura de cantidad y mantener el pago simulado. T-11 queda desbloqueada sin cambios de reglas de negocio. Solo documentación, sin código. |
 | 2026-11-28 | D10 creada para el constraint de carrito activo único; se acuerda dejarla fuera de T-11 y evaluarla en una tarea futura. Sigue pendiente; sin cambios de esquema ni código. |
+| 2026-11-28 | T-11 completada en `refactor/t11-reglas-carrito`: `isLegalUser` renombrado a `isDifferentUser` y comprobación de propiedad centralizada en `CartServiceImpl`. `clean verify` con 61 tests en verde y sin secretos. Sin commit; fase 2 queda 5/6. |
