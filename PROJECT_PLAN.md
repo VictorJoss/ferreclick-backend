@@ -144,13 +144,15 @@ T-01
  │        │        └─ T-12      │
  │        └─ T-14 ──────────────┼─ T-16
  ├─ T-07 ───────────────────────┘
- ├─ T-13 (depende de D6)
+ ├─ T-13 (depende de D6) ─ T-19 (propuesta)
  └─ T-17 ← T-05, T-15, T-16
 ```
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
 Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
+
+Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Estabilizarla cambiaría el contrato actual, por lo que se propone T-19, condicionada a D6. No modifica el total de 17 tareas aprobadas.
 
 ## 7. Catálogo de tareas
 
@@ -333,6 +335,16 @@ Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `1006
 - **Dependencias:** ninguna; debe resolverse antes de T-16 y de la verificación final de T-17.
 - **Criterios de aceptación:** `./mvnw -v` funciona sin `bash` ni `chmod` previos.
 - **Verificación:** checkout limpio y `git ls-files -s mvnw` con modo `100755`.
+
+### T-19 — Serialización estable de páginas (propuesta pendiente de aprobación)
+
+- **Objetivo:** eliminar la dependencia de la estructura interna de `PageImpl` en las respuestas paginadas.
+- **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio o `PagedModel`, conservando el JSON actual salvo decisión D6; actualizar los tests de caracterización de `ProductController` y la documentación de contratos. No cambiar el contrato sin D6.
+- **Prioridad:** P2. **Fase:** 3 (propuesta; requiere aprobación y D6).
+- **Archivos:** `ProductController`, DTOs de paginación, tests de `web/controller`, README.
+- **Dependencias:** T-13, D6. No afecta al total de 17 tareas aprobadas.
+- **Criterios de aceptación:** no queda el aviso de serialización inestable de Spring; el contrato se mantiene o cambia solo con D6 documentada.
+- **Verificación:** `bash ./mvnw -Dtest=ProductControllerTest test` y revisión del JSON devuelto.
 
 ## 8. Criterios generales de finalización
 

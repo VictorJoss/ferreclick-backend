@@ -11,18 +11,19 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 0 — Fundamentos |
-| Estado de la fase actual | En curso (2/3 tareas) |
-| Progreso global | 2/17 tareas completadas |
-| Ejecución en esta sesión | T-01 fusionada en `main` con autorización; T-02 completada, verificada, commiteada y fusionada en `main` |
+| Estado de la fase actual | Completada (3/3 tareas) |
+| Progreso global | 3/17 tareas completadas |
+| Ejecución en esta sesión | T-03 completada y verificada en `test/t03-caracterizacion`; sin commit, pendiente de autorización |
 
-T-01 y T-02 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 es una propuesta nueva, no aprobada ni contabilizada.
+T-01, T-02 y T-03 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-03; puede iniciarse en la siguiente sesión.
-- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. La verificación de T-02 usó `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
+- Ninguno para T-04; T-03 quedó verificada en verde.
+- T-03 tiene ocho archivos nuevos sin commitear en `test/t03-caracterizacion`. Se requiere autorización para guardarlos y fusionarlos en `main`; sin eso, otra sesión no los verá desde `main`.
+- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
 ### Decisiones pendientes que afectan tareas
@@ -47,7 +48,7 @@ D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, 
 |---|---:|---|---|---|
 | T-01 | 0 | P1 | Completada | Ninguno |
 | T-02 | 0 | P1 | Completada | Ninguno |
-| T-03 | 0 | P1 | Pendiente | Ninguno |
+| T-03 | 0 | P1 | Completada (sin commit) | Pendiente de autorización de commit |
 | T-04 | 1 | P0 | Pendiente | Ninguno |
 | T-05 | 1 | P0 | Pendiente | D3; D8 puede afectar |
 | T-06 | 1 | P1 | Pendiente | Ninguno |
@@ -63,6 +64,7 @@ D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, 
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
 | T-18 | 0 | P1 | Propuesta (no aprobada) | Requiere aprobación; precede a T-16 |
+| T-19 | 3 | P2 | Propuesta (no aprobada) | Requiere aprobación y D6 |
 
 Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
 
@@ -70,20 +72,20 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 
 | Fase | Nombre | Pendientes | En curso | Completadas |
 |---:|---|---:|---:|---:|
-| 0 | Fundamentos | 1 | 0 | 2 |
+| 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 3 | 0 | 0 |
 | 2 | Correcciones | 6 | 0 | 0 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **15** | **0** | **2** |
+| **Total** |  | **14** | **0** | **3** |
 
-T-18 no se incluye en el conteo: es una propuesta no aprobada.
+T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no avanzar a T-04 ni a correcciones funcionales antes de completar T-03.
+Autorizar el commit de **T-03** en `test/t03-caracterizacion` y fusionarlo en `main`; a continuación iniciar **T-04 — Flyway y baseline de esquema**. Mantener el orden del plan: no avanzar a correcciones funcionales (T-08..T-12) antes de la base reproducible.
 
 ## Registro de ejecución
 
@@ -110,6 +112,18 @@ Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no a
 - **Commit y fusión:** `1974d38` — `test: add hermetic H2 profile for context load`; fusionado en `main` con `--ff-only`. El commit incluye solo `README.md`, `pom.xml`, el test de contexto y `application-test.properties`.
 - **Pendientes/bloqueos:** T-03 queda desbloqueada. Hallazgo T-18 (`mvnw` modo `100644`) propuesto en el plan, pendiente de aprobación. Los documentos `PROJECT_*.md` se incorporan en un commit independiente.
 
+### T-03 — Tests de caracterización
+
+- **Estado:** completada y verificada; sin commit.
+- **Rama:** `test/t03-caracterizacion` (creada desde `main` en `ded4a93`).
+- **Cambios realizados:** ocho clases de test que congelan el comportamiento heredado sin modificar `src/main`: sobrescritura de cantidad (commit `2e187bc`), pago simulado con carrito nuevo, rechazo de `ADMIN` envuelto en `UserRegistrationException`, semántica invertida de `isLegalUser`, authorities de rol+permisos, cuerpo de error `{status,message,timestamp}`, validaciones de DTO, contratos HTTP de `ProductController` y serialización `producId` de `Product`.
+- **Archivos afectados:** `CartServiceImplTest`, `UserServiceImplTest`, `AuthServiceImplTest` (bajo `service/impl`); `UserAuthoritiesTest`, `ProductJsonContractTest` (bajo `persistence/entity`); `GlobalExceptionHandlerTest`; `DtoValidationTest` (bajo `DTOs/api`); `ProductControllerTest` (bajo `web/controller`). Documentación de proceso: `PROJECT_PROGRESS.md`, `PROJECT_PLAN.md`.
+- **Tests ejecutados:** `bash ./mvnw -B -ntp -Dtest=CartServiceImplTest,AuthServiceImplTest,UserServiceImplTest,ProductControllerTest,GlobalExceptionHandlerTest,DtoValidationTest,UserAuthoritiesTest,ProductJsonContractTest test` (30 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` con las ocho variables eliminadas (31 tests).
+- **Resultados:** BUILD SUCCESS en ambos; 31 tests, 0 fallos, 0 errores, 0 omitidos. `contextLoads` sigue activo y usa el perfil `test`.
+- **Commit:** ninguno; se requiere autorización explícita. Los ocho archivos están como untracked en la rama.
+- **Hallazgo:** Spring avisa de que serialize `PageImpl` directamente no garantiza una estructura JSON estable (`ProductController.getAllProducts`). Se propone T-19, condicionada a D6 porque estabilizar el formato cambiaría el contrato. `producId` está en la entidad `Product`, no en `ProductResponse`; el test lo congela donde existe.
+- **Pendientes/bloqueos:** autorizar commit y fusión de T-03; ningún bloqueo funcional para T-04.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -118,3 +132,4 @@ Iniciar **T-03 — Tests de caracterización**. Mantener el orden del plan: no a
 | 2026-11-28 | T-01 completada en la rama `feature/t01-baseline-documentacion` (commit `cc1f32e`). README inicial, `AGENTS.md` versionado y `.gitignore` actualizado con autorización explícita. Fase 0: 1/3. |
 | 2026-11-28 | T-01 fusionada en `main` con autorización del usuario. T-02 completada en `feature/t02-test-hermetico` y fusionada en `main` como `1974d38`: perfil `test` con H2, test hermético y verificación `clean test`/`clean verify` sin secretos. Fase 0: 2/3. Propuesta T-18 registrada. Los cuatro documentos `PROJECT_*.md` dejan de estar ignorados y se versionan por separado en `94bdd1d`. |
 | 2026-11-28 | Documentación de seguimiento actualizada para reflejar que los `PROJECT_*.md` están versionados y que el riesgo de continuidad por `.gitignore` quedó resuelto. |
+| 2026-11-28 | T-03 completada en `test/t03-caracterizacion`: 30 tests de caracterización + `clean verify` con 31 tests en verde y sin secretos. Sin commit. Fase 0: 3/3. Propuesta T-19 por el aviso de serialización de `PageImpl`. |
