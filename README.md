@@ -72,9 +72,15 @@ Variables de entorno obligatorias, sin valores por defecto:
 | `DB_USER` | Usuario de MySQL |
 | `DB_PASSWORD` | Contraseña de MySQL |
 
-También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `EXPIRATION_IN_MINUTES` y `SECRET_KEY`.
+También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `EXPIRATION_IN_MINUTES` y `SECRET_KEY`. `SECRET_KEY` debe tener al menos 32 bytes para HS256.
 
-**Importante:** el perfil `prod` no define `cloudinary.folder`, aunque el servicio de imágenes lo necesita. Debe pasarse externamente, por ejemplo con `-Dcloudinary.folder=<carpeta>`. Además, la propiedad `spring.user.datasource.driver-class-name` no es la clave estándar de Spring Boot. El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1` o la base existente y las entidades impide el arranque.
+`cloudinary.folder` se define en `application-prod.properties` como `${CLOUDINARY_FOLDER}` y el driver JDBC usa la clave estándar `spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver`.
+
+Los endpoints `/api/contar-lineas*` solo se registran en los perfiles `dev` y `metrics` (decisión A-08); por tanto, `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH` no son necesarios en `prod`. Si se activa `metrics`, esas dos rutas deben proporcionarse externamente porque no existe `application-metrics.properties`. El cliente web que los consumía debe ajustarse fuera de este repositorio.
+
+El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2` o la base existente y las entidades impide el arranque.
+
+Para ejecutar en local, exporta las variables en la shell o configúralas en el IDE. El archivo `.env` está ignorado por Git y no se carga automáticamente con `./mvnw`; en Compose se inyectará mediante `env_file` en T-15.
 
 ### Perfil `test`
 
