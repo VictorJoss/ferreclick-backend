@@ -13,16 +13,16 @@
 | Fase actual | Fase 2 — Correcciones |
 | Estado de la fase actual | En curso (5/6 tareas completadas) |
 | Progreso global | 11/17 tareas completadas |
-| Ejecución en esta sesión | T-11 implementada, verificada, commiteada y fusionada en `main`; sin push |
+| Ejecución en esta sesión | D11, D12 y D13 aprobadas como A-14, A-15 y A-16; solo documentación, sin código; T-12 sigue pendiente |
 
-T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-11 quedó commiteada y fusionada en `main` sin push. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-12 quedó desbloqueada por A-14/A-15/A-16, pero no se inició; solo se actualizaron documentos de proceso. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
 - Ninguno para T-11: quedó completada y verificada en `refactor/t11-reglas-carrito`; commits `29855d4` y `72fe6b1`, fusionados en `main` sin push. D10 sigue fuera de su alcance.
-- Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
+- Ninguno por dependencias para T-12: D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16; la tarea sigue pendiente de ejecución.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
@@ -40,6 +40,9 @@ T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-11 quedó co
 | D6 — Contratos de respuesta | T-13 | Define si se conservan o se versionan |
 | D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
 | D10 — Carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente: hoy solo es una convención del servicio, sin constraint en `V1` |
+| D11 — Limpieza de fila `Image` | T-12 | Resuelta como A-14: borrar en borrado y reemplazo |
+| D12 — Fallo de Cloudinary | T-12 | Resuelta como A-15: remoto en transacción, rollback y `500` |
+| D13 — `extractPublicId` | T-12 | Resuelta como A-16: canónica + transformación/versión/firma, fallo explícito |
 
 D7 quedó resuelta el 2026-11-28 como A-08: los endpoints solo se registran en `dev`/`metrics` y T-15 no necesita montar volúmenes para `prod`.
 
@@ -74,7 +77,7 @@ D10 se creó el 2026-11-28 y sigue pendiente: garantizar un único carrito activ
 | T-09 | 2 | P1 | Completada | Sin push |
 | T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
 | T-11 | 2 | P1 | Completada | Sin push; D10 fuera de alcance |
-| T-12 | 2 | P2 | Pendiente | Requiere confirmar el criterio de borrado de la fila `Image` |
+| T-12 | 2 | P2 | Pendiente | D11-D13 resueltas (A-14/A-15/A-16); sin bloqueo |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
@@ -102,7 +105,7 @@ T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), pendiente de confirmar el criterio de borrado de la fila `Image`. T-11 quedó completada y fusionada en `main` sin push. D6 continúa pendiente para T-13 y D10 para una tarea futura.
+La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), ya desbloqueada por A-14/A-15/A-16 y aún no iniciada. No se tocó código en esta sesión. D6 continúa pendiente para T-13 y D10 para una tarea futura.
 
 ## Registro de ejecución
 
@@ -253,3 +256,4 @@ La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), 
 | 2026-11-28 | D1 y D2 resueltas por el usuario como A-12 y A-13: conservar la sobrescritura de cantidad y mantener el pago simulado. T-11 queda desbloqueada sin cambios de reglas de negocio. Solo documentación, sin código. |
 | 2026-11-28 | D10 creada para el constraint de carrito activo único; se acuerda dejarla fuera de T-11 y evaluarla en una tarea futura. Sigue pendiente; sin cambios de esquema ni código. |
 | 2026-11-28 | T-11 completada en `refactor/t11-reglas-carrito`: `isLegalUser` renombrado a `isDifferentUser` y comprobación de propiedad centralizada en `CartServiceImpl`. `clean verify` con 61 tests en verde y sin secretos. Commits `29855d4` y `72fe6b1`, fusionados en `main` con `--ff-only`, sin push; fase 2 queda 5/6. |
+| 2026-11-28 | D11, D12 y D13 aprobadas por el usuario como A-14, A-15 y A-16: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Solo documentación; T-12 queda desbloqueada sin iniciar. |

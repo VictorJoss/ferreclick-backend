@@ -104,7 +104,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 
 9. `AuthServiceImpl.isLegalUser()` tiene nombre invertido: devuelve `true` cuando **no** es el mismo usuario. → T-11.
 10. `CartServiceImpl` repite la comprobación de propiedad y no hay constraint de carrito activo único. → T-11.
-11. `ProductServiceImpl` mezcla operaciones de BD con llamadas externas a Cloudinary dentro de transacciones. → T-12.
+11. `ProductServiceImpl` mezcla operaciones de BD con llamadas externas a Cloudinary dentro de transacciones. → T-12; A-15 conserva el enfoque y hace explícitos el orden y el fallo.
 12. La tabla `image` se inserta pero nunca se consulta ni se limpia. → T-12.
 13. `GlobalExceptionHandler` crece con un handler por excepción; es aceptable, pero sin jerarquía base. → T-12 como referencia de alcance; no se refactoriza en este plan.
 14. `FileService` duplica recorrido/conteo para Java y TypeScript. → A-08 conserva el endpoint en `dev`/`metrics`; no se refactoriza en este plan.
@@ -150,7 +150,7 @@ T-01
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
-T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 puede ejecutarse sin cambiar reglas de negocio. D6 sigue pendiente para T-13 y D10 queda fuera de T-11.
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 puede ejecutarse sin cambiar contratos. D6 sigue pendiente para T-13 y D10 para una tarea futura.
 
 Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
 
@@ -271,12 +271,12 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-12 — Ciclo de vida de imágenes
 
 - **Objetivo:** evitar huérfanos remotos y en base de datos.
-- **Descripción:** decidir si la fila `Image` se elimina al borrar un producto; eliminar fila y objeto de Cloudinary con orden y compensación claros; reforzar `extractPublicId` con tests de URLs con transformaciones.
+- **Descripción:** según A-14, eliminar la fila o las filas de `Image` por URL exacta al borrar un producto y al reemplazar su imagen en `updateProduct`; según A-15, hacer explícito el borrado remoto antes del borrado en BD dentro de la transacción, con `DeleteImageException` y rollback si Cloudinary falla; según A-16, reforzar `extractPublicId` para URLs canónicas, con transformaciones, versión y firma, con fallo explícito si no se puede interpretar. No se añade FK, constraint, outbox ni migración.
 - **Prioridad:** P2. **Fase:** 2.
-- **Archivos:** `ImageServiceImpl`, `CloudinayServiceImpl`, `ProductServiceImpl`, tests.
-- **Dependencias:** T-02.
-- **Criterios de aceptación:** borrar producto no deja fila `Image` ni objeto remoto cuando la operación tiene éxito; los fallos externos se reportan sin rollback silencioso.
-- **Verificación:** tests con `ICloudinaryService` mockeado.
+- **Archivos:** `ImageRepository`, `ImageServiceImpl`, `CloudinayServiceImpl`, `ProductServiceImpl`, tests.
+- **Dependencias:** T-02; D11 resuelta en A-14, D12 resuelta en A-15 y D13 resuelta en A-16.
+- **Criterios de aceptación:** tras `deleteProduct` con éxito no queda fila `Image` ni objeto remoto; tras `updateProduct` con nueva imagen no queda fila de la URL anterior; si Cloudinary falla se conservan producto y fila y se responde `500` con `{status,message,timestamp}`; las URLs con transformación, versión o firma no producen un `publicId` erróneo y las inválidas fallan explícitamente.
+- **Verificación:** tests con `ICloudinaryService` mockeado y `./mvnw test` sin secretos ni MySQL externo.
 
 ### T-13 — Contratos, OpenAPI y CORS
 
@@ -374,7 +374,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09 y D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13. Siguen pendientes D6 y D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09; D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11; D11–D13 se crearon al preparar T-12. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13 y D11, D12 y D13 como A-14, A-15 y A-16. Siguen pendientes D6 y D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -388,5 +388,8 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Resuelta (A-09) |
 | D10 | Constraint de carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente |
+| D11 | Limpieza de fila `Image` en borrado y reemplazo | T-12 | Resuelta (A-14) |
+| D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
+| D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
 
 Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.

@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 13 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1 y A-13 aprueba D2 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 16 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1, A-13 aprueba D2, A-14 aprueba D11, A-15 aprueba D12 y A-16 aprueba D13 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
 | Decisiones pendientes | 2 | D6 y D10 |
-| Decisiones pendientes resueltas | 8 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13 |
+| Decisiones pendientes resueltas | 11 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13; D11 aprobada como A-14; D12 aprobada como A-15; D13 aprobada como A-16 |
 
-Quedan pendientes D6 y D10. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D6 y D10. D11, D12 y D13 se crearon al preparar T-12 y quedaron resueltas antes de tocar código. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -107,6 +107,27 @@ Quedan pendientes D6 y D10. Las recomendaciones provisionales no son decisiones 
 - **Justificación:** no hay indicios de pagos ni órdenes en el repositorio y A-03 excluye ampliar el alcance aprobado. A-11 ya documenta que las métricas derivadas de carritos completados son una aproximación, no un pago real.
 - **Consecuencias:** T-11 documenta el pago como simulado y preserva el contrato actual. No se crea migración de órdenes ni se introducen dependencias externas.
 
+### A-14 — Limpieza de la fila `Image` (D11)
+
+- **Decisión:** al eliminar un producto y al reemplazar su imagen en `updateProduct`, se borran la fila o las filas de `Image` cuya URL coincida exactamente con la URL anterior de `Product.image`. No se conservan filas como auditoría.
+- **Alternativas consideradas:** borrar solo en `deleteProduct`; conservar todas las filas como registro histórico.
+- **Justificación:** la tabla `image` no tiene relación con `product` y hoy solo se inserta, por lo que conservarla deja huérfanos y contradice el objetivo de T-12. La coincidencia por URL es el único vínculo disponible sin ampliar el esquema.
+- **Consecuencias:** T-12 cubre ambos flujos; si existen varias filas con la misma URL se eliminan todas. No se crea migración, FK ni constraint; basta con un método de repositorio por URL y sus tests.
+
+### A-15 — Orden y fallos del borrado remoto (D12)
+
+- **Decisión:** mantener la eliminación en Cloudinary dentro de la transacción de `ProductServiceImpl`, haciendo explícito el borrado remoto antes del borrado en BD. Si Cloudinary falla, se propaga `DeleteImageException`, se revierten los cambios en BD y se responde `500` con `{status,message,timestamp}` según el mapeo actual.
+- **Alternativas consideradas:** confirmar primero el borrado en BD y llamar a Cloudinary después; introducir un outbox con reintentos.
+- **Justificación:** preserva el contrato de error existente y evita que un producto desaparezca cuando falla la eliminación remota. La alternativa asíncrona añadiría tablas y procesos fuera del alcance aprobado.
+- **Consecuencias:** no se introduce cola ni estado persistente. El mecanismo cubre fallos de Cloudinary, no promete atomicidad distribuida ante un fallo de commit posterior. D6 sigue pendiente y no se cambian formatos de respuesta.
+
+### A-16 — Formatos aceptados por `extractPublicId` (D13)
+
+- **Decisión:** `extractPublicId` debe reconocer la URL canónica generada por `uploadFile` y sus variantes con segmentos de transformación, versión (`v...`) y firma (`s--...--`), obteniendo el `publicId` relativo a `cloudinary.folder`, preferiblemente con el helper del SDK de Cloudinary. Si la URL no puede interpretarse, se lanza `DeleteImageException` y no se borra nada.
+- **Alternativas consideradas:** aceptar solo la URL canónica; omitir el borrado remoto cuando no se pueda interpretar la URL.
+- **Justificación:** el parser actual puede extraer un `publicId` incorrecto y, como `getOptions` añade la carpeta, podría borrar otro objeto. Fallar explícitamente es más seguro que borrar de forma silenciosa.
+- **Consecuencias:** T-12 añade tests para los formatos acordados y para una URL inválida; se conserva el `500` actual de `DeleteImageException` y no se cambian contratos.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
@@ -169,10 +190,15 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Resuelta por A-09 | T-09 documenta la no revocación y elimina la configuración inútil | Resuelta el 2026-11-28 |
 | D10 | ¿Debe garantizarse un único carrito activo por usuario a nivel de base de datos? | Mantener la convención actual del servicio; índice parcial/generated column; tabla separada de carrito activo | Mantener fuera de T-11; evaluar en una tarea futura con migración y limpieza de duplicados | T-11 no añade constraint; el comportamiento actual queda documentado | Pendiente |
+| D11 | ¿Se elimina la fila `Image` al borrar producto o al reemplazar imagen? | Borrar en ambos flujos; solo en `deleteProduct`; conservar filas | Resuelta por A-14: borrar en ambos por URL exacta | T-12 cubre `deleteProduct` y `updateProduct` | Resuelta el 2026-11-28 |
+| D12 | ¿Qué ocurre si falla Cloudinary al borrar una imagen? | Borrado remoto en transacción con rollback; confirmar BD primero; outbox con reintentos | Resuelta por A-15: remoto en transacción, rollback y `500` | T-12 mantiene el mapeo de errores actual | Resuelta el 2026-11-28 |
+| D13 | ¿Qué formatos de URL acepta `extractPublicId`? | Canónica y variantes; solo canónica; omitir borrado si falla el parseo | Resuelta por A-16: canónica + transformación/versión/firma, fallo explícito | T-12 añade tests del parser y evita borrados erróneos | Resuelta el 2026-11-28 |
 
 > D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8. Quedó resuelta el 2026-11-28 como A-09.
 
 > D10 se creó el 2026-11-28 al resolver D1/D2. T-11 deja explícitamente fuera el constraint de carrito activo único: hoy no existe en `V1` y `getActiveCart()` solo toma el primer carrito no completado con `findFirst()`. Exigirlo en base de datos requiere decidir el mecanismo y qué hacer con duplicados existentes.
+
+> D11, D12 y D13 se crearon el 2026-11-28 al preparar T-12. No estaban numeradas en el plan original; quedaron resueltas como A-14, A-15 y A-16 antes de modificar código.
 
 ## 5. Historial de decisiones
 
@@ -187,3 +213,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D5: todas las métricas usan carritos completados como aproximación, ingresos por mes/año y categorías por unidades, conservando las claves JSON. Se registra como A-11; D5 pasa a estado resuelta. D6 sigue pendiente. Sin cambios de código. |
 | 2026-11-28 | El usuario aprueba D1 y D2: conservar la sobrescritura de cantidad y mantener el pago simulado. Se registran como A-12 y A-13. T-11 queda desbloqueada sin cambios de reglas de negocio. |
 | 2026-11-28 | Se crea D10 para el constraint de carrito activo único y se acuerda dejarlo fuera de T-11. Sigue pendiente; no se modifica código ni esquema. |
+| 2026-11-28 | El usuario aprueba D11, D12 y D13: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Se registran como A-14, A-15 y A-16. T-12 queda desbloqueada; solo documentación, sin código. |
