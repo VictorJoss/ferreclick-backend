@@ -10,18 +10,19 @@
 |---|---|
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
-| Fase actual | Fase 0 — Fundamentos |
-| Estado de la fase actual | Completada (3/3 tareas) |
-| Progreso global | 3/17 tareas completadas |
-| Ejecución en esta sesión | T-03 completada, verificada, commiteada en `test/t03-caracterizacion` y fusionada en `main` |
+| Fase actual | Fase 1 — Base reproducible |
+| Estado de la fase actual | En curso (1/3 tareas) |
+| Progreso global | 4/17 tareas completadas |
+| Ejecución en esta sesión | T-04 completada, verificada y commiteada en `feature/t04-flyway-baseline`; fusión en `main` autorizada y ejecutada |
 
-T-01, T-02 y T-03 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-04; T-03 quedó verificada en verde, commiteada y fusionada en `main`.
+- Ninguno para T-04; quedó verificada en verde en la rama de trabajo. T-05 sigue bloqueada por D3 y D8; T-06 depende de T-05.
+- No hay servidor MySQL accesible en este entorno. `V1` se validó con H2 y `ddl-auto=validate`, pero no contra una copia de MySQL real; la limitación queda registrada en el historial de T-04.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -48,7 +49,7 @@ D7 no es un bloqueo formal de T-15: condiciona la configuración de volúmenes, 
 | T-01 | 0 | P1 | Completada | Ninguno |
 | T-02 | 0 | P1 | Completada | Ninguno |
 | T-03 | 0 | P1 | Completada | Ninguno |
-| T-04 | 1 | P0 | Pendiente | Ninguno |
+| T-04 | 1 | P0 | Completada | Limitación de MySQL registrada |
 | T-05 | 1 | P0 | Pendiente | D3; D8 puede afectar |
 | T-06 | 1 | P1 | Pendiente | Ninguno |
 | T-07 | 2 | P0 | Pendiente | Ninguno |
@@ -72,19 +73,19 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | Fase | Nombre | Pendientes | En curso | Completadas |
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
-| 1 | Base reproducible | 3 | 0 | 0 |
+| 1 | Base reproducible | 2 | 0 | 1 |
 | 2 | Correcciones | 6 | 0 | 0 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **14** | **0** | **3** |
+| **Total** |  | **13** | **0** | **4** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Iniciar **T-04 — Flyway y baseline de esquema**. Mantener el orden del plan: no avanzar a correcciones funcionales (T-08..T-12) antes de la base reproducible.
+Resolver **D3 y D8** para poder iniciar **T-05 — Seed esencial de roles y permisos**. T-06 depende de T-05. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
 
 ## Registro de ejecución
 
@@ -123,6 +124,17 @@ Iniciar **T-04 — Flyway y baseline de esquema**. Mantener el orden del plan: n
 - **Hallazgo:** Spring avisa de que serialize `PageImpl` directamente no garantiza una estructura JSON estable (`ProductController.getAllProducts`). Se propone T-19, condicionada a D6 porque estabilizar el formato cambiaría el contrato. `producId` está en la entidad `Product`, no en `ProductResponse`; el test lo congela donde existe.
 - **Pendientes/bloqueos:** ninguno para T-04; T-18 y T-19 siguen como propuestas no aprobadas.
 
+### T-04 — Flyway y baseline de esquema
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`.
+- **Rama:** `feature/t04-flyway-baseline` (creada desde `main` en `b35cfcc`, con `origin/main` sin cambios nuevos tras `git fetch`).
+- **Cambios realizados:** añadidas dependencias `flyway-core` y `flyway-mysql`; configuración común de Flyway en `application.properties` con `baseline-on-migrate=true` y `baseline-version=1`; creado `V1__baseline.sql` con las 10 tablas, columnas y FKs derivadas de las entidades actuales; `dev` mantiene `ddl-auto=update` como transición, mientras `prod` y `test` usan `validate`; añadido `FlywayBaselineTest` para comprobar que `V1` se aplica una sola vez y crea las 10 tablas. README y `AGENTS.md` actualizados para reflejar el nuevo manejo del esquema.
+- **Archivos afectados:** `pom.xml`, `src/main/resources/application.properties`, `src/main/resources/application-dev.properties`, `src/main/resources/application-prod.properties`, `src/test/resources/application-test.properties`, `src/main/resources/db/migration/V1__baseline.sql`, `src/test/java/com/victordev/ferreclickbackend/persistence/FlywayBaselineTest.java`, `README.md`, `AGENTS.md`. Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=FlywayBaselineTest,FerreclickBackendApplicationTests test` (2 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (32 tests), con las ocho variables externas eliminadas del proceso.
+- **Resultados:** BUILD SUCCESS en ambos; 32 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma `Migrating schema "PUBLIC" to version "1 - baseline"`, `Successfully applied 1 migration` y que Hibernate arranca con `ddl-auto=validate` sin diferencias de esquema.
+- **Commits:** `3a12dee` — `feat: add Flyway baseline migration` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** no se pudo probar `V1` contra una copia de MySQL porque no hay servidor accesible; Flyway avisa de que H2 2.2.224 es más reciente que la versión soportada por la versión de Flyway gestionada por Spring Boot, sin impedir la migración. T-05 queda bloqueada por D3 y D8.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -132,3 +144,4 @@ Iniciar **T-04 — Flyway y baseline de esquema**. Mantener el orden del plan: n
 | 2026-11-28 | T-01 fusionada en `main` con autorización del usuario. T-02 completada en `feature/t02-test-hermetico` y fusionada en `main` como `1974d38`: perfil `test` con H2, test hermético y verificación `clean test`/`clean verify` sin secretos. Fase 0: 2/3. Propuesta T-18 registrada. Los cuatro documentos `PROJECT_*.md` dejan de estar ignorados y se versionan por separado en `94bdd1d`. |
 | 2026-11-28 | Documentación de seguimiento actualizada para reflejar que los `PROJECT_*.md` están versionados y que el riesgo de continuidad por `.gitignore` quedó resuelto. |
 | 2026-11-28 | T-03 completada en `test/t03-caracterizacion`: 30 tests de caracterización + `clean verify` con 31 tests en verde y sin secretos. Commits `6f5c735` y `e2a59d2`, fusionados en `main`. Fase 0: 3/3. Propuesta T-19 por el aviso de serialización de `PageImpl`. |
+| 2026-11-28 | T-04 completada en `feature/t04-flyway-baseline` (`3a12dee`): Flyway con baseline de esquema, `validate` en prod/test y `FlywayBaselineTest`. `clean verify` con 32 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`. Fase 1: 1/3. Queda registrada la limitación de no haber probado contra MySQL real. |
