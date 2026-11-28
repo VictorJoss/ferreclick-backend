@@ -80,7 +80,7 @@ Convenciones observadas:
 | Tests | Pendiente salvo humo | Solo `FerreclickBackendApplicationTests.contextLoads` |
 | Docker / Compose | Pendiente | No hay `Dockerfile`, `.dockerignore` ni `docker-compose.yml` |
 | CI | Pendiente | No hay `.github/workflows` |
-| README / documentación de API | Pendiente | No hay `README*`; `AGENTS.md` existe pero está sin commitear |
+| Documentación de API | Pendiente | Existen `README.md` y `AGENTS.md`, pero aún no hay documentación de contratos/OpenAPI |
 
 No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend en este repositorio. No deben añadirse salvo decisión explícita.
 
@@ -202,7 +202,7 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 - **Descripción:** `V2__seed_essential_data.sql` con `CUSTOMER`, `ADMIN` y los permisos usados en `@PreAuthorize`: `user:read`, `product:create|update|delete`, `category:create|update|delete`, `cart:add-product|read|remove-product|pay`. Las asignaciones por rol se definen con D3. Sin datos ficticios.
 - **Prioridad:** P0. **Fase:** 1.
 - **Archivos:** `src/main/resources/db/migration/V2__seed_essential_data.sql`.
-- **Dependencias:** T-04, D3. D8 puede afectar la política de roles.
+- **Dependencias:** T-04; D3 resuelta en A-06. D8 puede afectar la política de roles.
 - **Criterios de aceptación:** tras `flyway migrate` existe al menos un `CUSTOMER` con los permisos necesarios; registro y login funcionan.
 - **Verificación:** test de integración que registre un usuario `CUSTOMER` y consulte sus authorities.
 
@@ -371,13 +371,13 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. Ninguna está resuelta; el detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3 quedó resuelta mediante A-06; las demás siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
 | D1 | Cantidad al añadir producto: sobrescribir o acumular | T-11 | Pendiente |
 | D2 | Pago: simulado o con pasarela/órdenes reales | T-11 | Pendiente |
-| D3 | Matriz exacta de permisos por rol | T-05, T-06 | Pendiente |
+| D3 | Matriz exacta de permisos por rol | T-05, T-06 | Resuelta (A-06) |
 | D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Pendiente |
 | D5 | Definición de “top” y conteo de categorías | T-10 | Pendiente |
 | D6 | Contratos: conservar `producId` y respuestas actuales o versionar | T-13 | Pendiente |

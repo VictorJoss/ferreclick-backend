@@ -7,11 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 5 | Confirmadas el 2026-11-28 al aprobar el análisis y el plan |
+| Decisiones aprobadas por el usuario | 6 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 9 | D1–D8 del plan aprobado; D9 formaliza la pregunta abierta en T-09 |
+| Decisiones pendientes | 8 | D1, D2, D4–D9; D9 formaliza la pregunta abierta en T-09 |
+| Decisiones pendientes resueltas | 1 | D3, aprobada como A-06 |
 
-No se han resuelto las decisiones pendientes. Las recomendaciones provisionales no son decisiones aprobadas.
+Quedan pendientes D1, D2 y D4–D9. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -50,6 +51,13 @@ No se han resuelto las decisiones pendientes. Las recomendaciones provisionales 
 - **Justificación:** restricción explícita de esta ejecución.
 - **Consecuencias:** los cuatro documentos quedaron inicialmente sin seguimiento; se versionaron en `94bdd1d` al retirar las exclusiones de `.gitignore`. `AGENTS.md` permanece sin modificaciones.
 
+### A-06 — Matriz de permisos por rol (D3)
+
+- **Decisión:** `CUSTOMER` recibe `user:read` y los cuatro permisos de carrito (`cart:add-product`, `cart:read`, `cart:remove-product`, `cart:pay`). `ADMIN` recibe los 11 permisos usados en el código: los anteriores más `product:create`, `product:update`, `product:delete`, `category:create`, `category:update` y `category:delete`.
+- **Alternativas consideradas:** `ADMIN` sin permisos de carrito; `CUSTOMER` sin `user:read`; matriz personalizada por endpoint.
+- **Justificación:** preserva el principio de menor privilegio para `CUSTOMER`, mantiene públicos los listados y detalles, y evita que `ADMIN` quede sin capacidades operativas al ser superconjunto de permisos existentes.
+- **Consecuencias:** T-05 puede sembrar `role_permission` con esta matriz exacta; no se modifican `@PreAuthorize`, contratos ni lógica de negocio. D8 sigue independiente: el registro público continúa rechazando `ADMIN` hasta que se decida lo contrario.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
@@ -59,7 +67,7 @@ Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecut
 - **Recomendación:** sustituir la dependencia implícita de `ddl-auto=update` por migraciones versionadas; sembrar roles y permisos; usar `validate` en prod/test tras la transición.
 - **Alternativas:** mantener `ddl-auto=update` con `data.sql`; no hacer nada y documentar la configuración manual.
 - **Justificación:** actualmente una instalación nueva no puede registrar usuarios ni autorizar; `data.sql` sin constraints únicos no es idempotente de forma fiable.
-- **Consecuencias:** hay que revisar `V1` contra BDs existentes antes de activar `validate`; la matriz de permisos depende de D3.
+- **Consecuencias:** hay que revisar `V1` contra BDs existentes antes de activar `validate`; la matriz de permisos quedó definida en A-06.
 
 ### R-02 — Perfil `test` hermético con H2 (T-02)
 
@@ -104,7 +112,7 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 |---|---|---|---|---|---|
 | D1 | ¿La cantidad al añadir un producto existente debe sobrescribirse o acumularse? | Conservar `setQuantity(quantity)`; acumular `getQuantity() + quantity` | Conservar hasta confirmar con el consumidor; el commit `2e187bc` fue deliberado | T-11 solo renombra helpers; queda test de caracterización | Pendiente |
 | D2 | ¿`/api/cart/pay/{userId}` es un checkout simulado o debe integrar pasarela/órdenes? | Mantener cierre de carrito + nuevo carrito; añadir pasarela y `Order` | Mantener simulado; no hay evidencia ni dependencia de pagos | T-11 documenta el pago como simulado | Pendiente |
-| D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Seed de `CUSTOMER` con permisos de carrito y lectura, `ADMIN` con product/category/cart; sujeto a confirmación | T-05 no puede definir asignaciones definitivas | Pendiente |
+| D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Resuelta por A-06 | T-05 ya puede definir asignaciones definitivas | Resuelta el 2026-11-28 |
 | D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad | Mantener `permitAll()` hasta confirmar, por evidencia de consumo frontend | T-10 conserva visibilidad actual | Pendiente |
 | D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Unificar todas las métricas bajo `completed=true` y definir categorías por unidades; no aplicar sin aprobación | T-10 documenta la inconsistencia actual | Pendiente |
 | D6 | ¿Conservar `producId` y respuestas de éxito actuales o introducir envelope estandarizado? | Conservar; estandarizar en `/api/v2`; estandarizar en v1 | Conservar contratos y documentarlos; cualquier envelope solo en versión nueva | T-13 no cambia formatos | Pendiente |
@@ -119,3 +127,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | Fecha | Registro |
 |---|---|
 | 2026-11-28 | Aprobación del análisis y del plan. Se registran A-01..A-05, R-01..R-06 y D1–D9. No se resuelve ninguna decisión pendiente. |
+| 2026-11-28 | El usuario aprueba D3 con la matriz `CUSTOMER` 5 permisos / `ADMIN` 11 permisos. Se registra como A-06; D3 pasa a estado resuelta. |
