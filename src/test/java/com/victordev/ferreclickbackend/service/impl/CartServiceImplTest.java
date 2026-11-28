@@ -66,7 +66,7 @@ class CartServiceImplTest {
         cart.getItems().add(existingItem);
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(false);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
         when(entityFinderService.getProductById(100L)).thenReturn(product);
 
         AddedToCartResponse response = cartService.addProductToCart(addToCartRequest(1L, 100L, 5));
@@ -86,7 +86,7 @@ class CartServiceImplTest {
         Product product = product(100L);
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(false);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
         when(entityFinderService.getProductById(100L)).thenReturn(product);
 
         AddedToCartResponse response = cartService.addProductToCart(addToCartRequest(1L, 100L, 3));
@@ -106,7 +106,7 @@ class CartServiceImplTest {
         activeCart.getItems().add(cartItem(activeCart, product(100L), 2));
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(false);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
         when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         cartService.processPaymentCart(1L);
@@ -123,7 +123,7 @@ class CartServiceImplTest {
         verify(cartRepository).save(savedCart.capture());
         assertThat(savedCart.getValue()).isSameAs(newCart);
         verify(entityFinderService, times(2)).getUserById(1L);
-        verify(authService).isLegalUser(1L);
+        verify(authService).isDifferentUser(1L);
     }
 
     @Test
@@ -132,7 +132,7 @@ class CartServiceImplTest {
         User user = userWithActiveCart();
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(false);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> cartService.processPaymentCart(1L))
                 .isInstanceOf(ProductNotFoundException.class)
@@ -142,11 +142,11 @@ class CartServiceImplTest {
     }
 
     @Test
-    @DisplayName("isLegalUser devuelve true para otro usuario y bloquea la operación")
+    @DisplayName("isDifferentUser devuelve true para otro usuario y bloquea la operación")
     void cartOperationsRejectADifferentUser() {
         User user = userWithActiveCart();
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(true);
+        when(authService.isDifferentUser(1L)).thenReturn(true);
 
         assertThatThrownBy(() -> cartService.getCartByUserId(1L))
                 .isInstanceOf(IllegalUserException.class)
@@ -162,7 +162,7 @@ class CartServiceImplTest {
         user.setCarts(new ArrayList<>());
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
-        when(authService.isLegalUser(1L)).thenReturn(false);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
 
         assertThatThrownBy(() -> cartService.getCartByUserId(1L))
                 .isInstanceOf(CartNotFoundException.class)

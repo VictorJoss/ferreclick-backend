@@ -54,9 +54,7 @@ public class CartServiceImpl implements ICartService {
 
         User user = entityFinderService.getUserById(addToCartRequest.getUserId());
 
-        if(authService.isLegalUser(user.getId())){
-            throw new IllegalUserException("User is not authorized to perform this action.");
-        }
+        verifyOwnership(user.getId(), "User is not authorized to perform this action.");
 
         Product product = entityFinderService.getProductById(addToCartRequest.getProductId());
         Cart cart = getActiveCart(user);
@@ -89,9 +87,7 @@ public class CartServiceImpl implements ICartService {
     public CartResponse getCartByUserId(Long userId){
         User user = entityFinderService.getUserById(userId);
 
-        if(authService.isLegalUser(user.getId())){
-            throw new IllegalUserException("User is not authorized to remove products from this cart.");
-        }
+        verifyOwnership(user.getId(), "User is not authorized to remove products from this cart.");
 
         return CartResponse.builder()
                 .cartItems(getActiveCart(user).getItems())
@@ -107,9 +103,7 @@ public class CartServiceImpl implements ICartService {
     public void removeProductFromCart(Long userId, Long productId) {
         User user = entityFinderService.getUserById(userId);
 
-        if(authService.isLegalUser(user.getId())){
-            throw new IllegalUserException("User is not authorized to remove products from this cart.");
-        }
+        verifyOwnership(user.getId(), "User is not authorized to remove products from this cart.");
 
         entityFinderService.getProductById(productId);
         Cart cart = getActiveCart(user);
@@ -129,9 +123,7 @@ public class CartServiceImpl implements ICartService {
     public void clearCart(Long userId){
         User user = entityFinderService.getUserById(userId);
 
-        if(authService.isLegalUser(user.getId())){
-            throw new IllegalUserException("User is not authorized to remove products from this cart.");
-        }
+        verifyOwnership(user.getId(), "User is not authorized to remove products from this cart.");
 
         Cart cart = getActiveCart(user);
 
@@ -168,9 +160,7 @@ public class CartServiceImpl implements ICartService {
     public void processPaymentCart(Long userId){
         User user = entityFinderService.getUserById(userId);
 
-        if(authService.isLegalUser(user.getId())){
-            throw new IllegalUserException("User is not authorized to remove products from this cart.");
-        }
+        verifyOwnership(user.getId(), "User is not authorized to remove products from this cart.");
 
         Cart cart = getActiveCart(user);
 
@@ -184,6 +174,17 @@ public class CartServiceImpl implements ICartService {
             user.getCarts().add(newCart);
         } catch (Exception e) {
             throw new PaymentProcessingException("Error occurred while processing the payment.", e);
+        }
+    }
+
+    /**
+     * Verifica que el usuario autenticado sea el mismo que el usuario solicitado.
+     * @param userId Identificador del usuario solicitado.
+     * @param message Mensaje de error cuando no coincide.
+     */
+    private void verifyOwnership(Long userId, String message) {
+        if (authService.isDifferentUser(userId)) {
+            throw new IllegalUserException(message);
         }
     }
 

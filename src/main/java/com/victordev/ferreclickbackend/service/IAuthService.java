@@ -4,8 +4,8 @@ import com.victordev.ferreclickbackend.DTOs.security.LoginRequest;
 import com.victordev.ferreclickbackend.DTOs.security.LoginResponse;
 
 /**
- * Interfaz del servicio de autenticación que proporciona métodos para iniciar y cerrar sesión, y comprobar si un usuario
- * es legal.
+ * Interfaz del servicio de autenticación que proporciona métodos para iniciar y cerrar sesión, y comprobar si el usuario
+ * autenticado es distinto del usuario consultado.
  */
 public interface IAuthService {
     /**
@@ -21,9 +21,9 @@ public interface IAuthService {
     void logout();
 
     /**
-     * Comprueba si un usuario es legal.
-     * @param userId Identificador del usuario.
-     * @return true si el usuario es legal, false en caso contrario.
+     * Comprueba si el usuario autenticado es distinto del usuario consultado.
+     * @param userId Identificador del usuario consultado.
+     * @return true si el usuario autenticado es distinto, false si es el mismo.
      */
-    boolean isLegalUser(Long userId);
+    boolean isDifferentUser(Long userId);
 }

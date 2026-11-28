@@ -23,8 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 /**
- * Caracteriza el nombre invertido de isLegalUser: devuelve true cuando el usuario autenticado
- * es distinto del userId consultado. T-11 podrá renombrarlo, pero hoy este es su contrato interno.
+ * Caracteriza la semántica de isDifferentUser: devuelve true cuando el usuario autenticado
+ * es distinto del userId consultado.
  */
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {
@@ -55,21 +55,21 @@ class AuthServiceImplTest {
     }
 
     @Test
-    @DisplayName("isLegalUser devuelve false cuando consulta al usuario autenticado")
-    void isLegalUserReturnsFalseForAuthenticatedUser() {
+    @DisplayName("isDifferentUser devuelve false cuando consulta al usuario autenticado")
+    void isDifferentUserReturnsFalseForAuthenticatedUser() {
         User user = authenticateUser();
         when(userRepository.findByUsernameIgnoreCase("conectado")).thenReturn(Optional.of(user));
 
-        assertThat(authService.isLegalUser(42L)).isFalse();
+        assertThat(authService.isDifferentUser(42L)).isFalse();
     }
 
     @Test
-    @DisplayName("isLegalUser devuelve true cuando consulta a un usuario distinto")
-    void isLegalUserReturnsTrueForAnotherUser() {
+    @DisplayName("isDifferentUser devuelve true cuando consulta a un usuario distinto")
+    void isDifferentUserReturnsTrueForAnotherUser() {
         User user = authenticateUser();
         when(userRepository.findByUsernameIgnoreCase("conectado")).thenReturn(Optional.of(user));
 
-        assertThat(authService.isLegalUser(99L)).isTrue();
+        assertThat(authService.isDifferentUser(99L)).isTrue();
     }
 
     @Test

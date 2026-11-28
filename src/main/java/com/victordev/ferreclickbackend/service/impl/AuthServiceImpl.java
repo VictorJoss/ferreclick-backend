@@ -89,12 +89,12 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     /**
-     * Verifica si el usuario autenticado es el mismo que se intenta modificar.
-     * @param userId Identificador del usuario a modificar.
-     * @return true si el usuario autenticado es el mismo que se intenta modificar, false en caso contrario.
+     * Comprueba si el usuario autenticado es distinto del usuario consultado.
+     * @param userId Identificador del usuario consultado.
+     * @return true si el usuario autenticado es distinto, false si es el mismo.
      */
     @Override
-    public boolean isLegalUser(Long userId) {
+    public boolean isDifferentUser(Long userId) {
         return !getAuthenticatedUser().getId().equals(userId);
     }
 
