@@ -10,19 +10,19 @@
 |---|---|
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
-| Fase actual | Fase 1 — Base reproducible |
-| Estado de la fase actual | En curso (2/3 tareas) |
-| Progreso global | 5/17 tareas completadas |
-| Ejecución en esta sesión | T-05 completada, commiteada y fusionada en `main` desde `feature/t05-seed-roles-permisos`; sin push |
+| Fase actual | Fase 2 — Correcciones |
+| Estado de la fase actual | Sin iniciar (0/6 tareas) |
+| Progreso global | 6/17 tareas completadas |
+| Ejecución en esta sesión | T-06 completada, commiteada y fusionada en `main` desde `test/t06-integracion-bd-analitica`; sin push |
 
-T-01, T-02, T-03, T-04 y T-05 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-06 quedan completadas. El resto de las 17 tareas aprobadas (T-07..T-17) siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-05; quedó verificada en verde, commiteada y fusionada en `main`. T-06 está desbloqueada: su dependencia (T-05) ya está completada.
-- No hay servidor MySQL accesible en este entorno. `V1` y `V2` se validaron con H2 y `ddl-auto=validate`, pero no contra una copia de MySQL real; la limitación queda registrada en los historiales de T-04 y T-05.
+- Ninguno para T-06; quedó verificada en verde, commiteada y fusionada en `main`. T-07 está desbloqueada y es la siguiente prioritaria.
+- No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`, pero no contra MySQL real; la limitación queda registrada en los historiales de T-04, T-05 y T-06.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -53,7 +53,7 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 | T-03 | 0 | P1 | Completada | Ninguno |
 | T-04 | 1 | P0 | Completada | Limitación de MySQL registrada |
 | T-05 | 1 | P0 | Completada | Validada con H2; sin MySQL real |
-| T-06 | 1 | P1 | Pendiente | Ninguno |
+| T-06 | 1 | P1 | Completada | Limitación de H2 registrada |
 | T-07 | 2 | P0 | Pendiente | Ninguno |
 | T-08 | 2 | P1 | Pendiente | Ninguno |
 | T-09 | 2 | P1 | Pendiente | D9 |
@@ -75,19 +75,19 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | Fase | Nombre | Pendientes | En curso | Completadas |
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
-| 1 | Base reproducible | 1 | 0 | 2 |
+| 1 | Base reproducible | 0 | 0 | 3 |
 | 2 | Correcciones | 6 | 0 | 0 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **12** | **0** | **5** |
+| **Total** |  | **11** | **0** | **6** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Ejecutar **T-06 — Tests de integración de BD y analítica** sobre H2, con el seed de T-05 ya aplicado. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
+Ejecutar **T-07 — Perfil `prod` arrancable**: añadir `cloudinary.folder`, revisar la clave no estándar del driver y documentar `DB_*`, con `.env` en `.gitignore` antes de crear plantillas. La base reproducible quedó cerrada con T-06; T-08..T-12 siguen supeditadas a sus decisiones y a T-03.
 
 ## Registro de ejecución
 
@@ -148,6 +148,17 @@ Ejecutar **T-06 — Tests de integración de BD y analítica** sobre H2, con el 
 - **Commits:** `9acf637` — `feat: seed essential roles and permissions` (migración, test y README); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
 - **Pendientes/bloqueos:** no se pudo validar `V2` contra MySQL real; solo H2 2.2.224, con el mismo aviso de versión de Flyway registrado en T-04. Sin decisiones nuevas: D3 y D8 están resueltas (A-06/A-07).
 
+### T-06 — Tests de integración de BD y analítica
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`.
+- **Rama:** `test/t06-integracion-bd-analitica` (creada desde `main` en `d64b970`, con `origin/main` sin cambios tras `git fetch`).
+- **Cambios realizados:** añadidos `AnalyticsRepositoryTest` y `RelationshipCascadeTest` bajo `persistence/repository`. El primero usa un dataset de carritos completados y activos de 2024/2025 para congelar las tres consultas JPQL: ingresos solo de completados agrupados por mes sin año, top de productos con unidades de todos los carritos, y distribución por categorías con `COUNT(ci)` de todos los carritos. El segundo verifica los cascades existentes de `Cart`, `Product` y `ProductCategory` sin modificar los mapeos. Los tests usan `@DataJpaTest` con `Replace.NONE` para conservar la URL H2 configurada, necesaria porque `V1` crea `user` sin comillas y H2 lo trata como palabra reservada. No se añadieron archivos SQL ni datasets compartidos.
+- **Archivos afectados:** `src/test/java/com/victordev/ferreclickbackend/persistence/repository/AnalyticsRepositoryTest.java`, `src/test/java/com/victordev/ferreclickbackend/persistence/repository/RelationshipCascadeTest.java`. Documentación de proceso: `PROJECT_PROGRESS.md`. No hay cambios en `src/main`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AnalyticsRepositoryTest,RelationshipCascadeTest test` (6 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (43 tests), con las ocho variables externas eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 43 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma las dos migraciones de Flyway y `ddl-auto=validate` sin diferencias de esquema. Las tres consultas devolvieron los valores esperados y los tres escenarios de cascade pasaron.
+- **Commits:** `ee62a35` — `test: add integration tests for analytics and cascades` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** las consultas se validaron solo con H2 2.2.224, con el aviso de versión de Flyway ya registrado; no se dispone de MySQL real. Las inconsistencias de analítica quedan documentadas como comportamiento heredado y su corrección sigue supeditada a T-10 y D4/D5. D1, D2, D4–D7 y D9 continúan pendientes.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -161,3 +172,4 @@ Ejecutar **T-06 — Tests de integración de BD y analítica** sobre H2, con el 
 | 2026-11-28 | D3 resuelta por el usuario: `CUSTOMER` recibe 5 permisos y `ADMIN` 11. Registrada como A-06 en `PROJECT_DECISIONS.md`; `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` actualizados. Sin cambios de código. |
 | 2026-11-28 | D8 resuelta por el usuario: conservar el bloqueo de `ADMIN` en el registro público. Registrada como A-07; T-05 queda desbloqueada y T-11 mantiene la política heredada. Sin cambios de código. |
 | 2026-11-28 | T-05 completada en `feature/t05-seed-roles-permisos`: `V2` siembra roles/permisos de forma idempotente y `SeedEssentialDataTest` cubre registro y authorities. `clean verify` con 37 tests en verde y sin secretos. Commits `9acf637` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 2/3. |
+| 2026-11-28 | T-06 completada en `test/t06-integracion-bd-analitica`: `AnalyticsRepositoryTest` congela las tres consultas JPQL y `RelationshipCascadeTest` cubre los cascades actuales. `clean verify` con 43 tests en verde y sin secretos. Commits `ee62a35` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 3/3; fase 2 queda como siguiente. |
