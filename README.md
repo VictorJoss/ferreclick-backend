@@ -15,11 +15,12 @@ Backend de e-commerce construido con Spring Boot. Este README describe el estado
 | JWT | JJWT 0.12.6 (`api`, `impl`, `jackson`) |
 | Lombok | `pom.xml` |
 | Flyway | `flyway-core` y `flyway-mysql`, gestionados por Spring Boot 3.3.5 |
+| OpenAPI/Swagger | `springdoc-openapi-starter-webmvc-ui` 2.6.0 |
 | Tests | JUnit 5, Spring Boot Test y `spring-security-test` |
 | H2 | Base de datos en memoria para el perfil `test` |
 | DevTools | `runtime`, opcional |
 
-No hay Dockerfile, Docker Compose, CI ni OpenAPI en este repositorio. El esquema se gestiona con migraciones de Flyway.
+No hay Dockerfile, Docker Compose ni CI en este repositorio. El esquema se gestiona con migraciones de Flyway y la API se documenta con OpenAPI/Swagger.
 
 ## Comandos
 
@@ -60,6 +61,8 @@ Variables de entorno obligatorias, sin valores por defecto:
 | `EXPIRATION_IN_MINUTES` | Caducidad del JWT |
 | `SECRET_KEY` | Secreto JWT; debe tener al menos 32 bytes para HS256 |
 
+`CORS_ALLOWED_ORIGINS` es opcional en `dev`: admite una lista de orígenes separada por comas y usa `http://localhost:4200` si no se define.
+
 ### Perfil `prod`
 
 `application-prod.properties` añade estas variables de base de datos:
@@ -72,7 +75,9 @@ Variables de entorno obligatorias, sin valores por defecto:
 | `DB_USER` | Usuario de MySQL |
 | `DB_PASSWORD` | Contraseña de MySQL |
 
-También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `EXPIRATION_IN_MINUTES` y `SECRET_KEY`. `SECRET_KEY` debe tener al menos 32 bytes para HS256.
+También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `EXPIRATION_IN_MINUTES`, `SECRET_KEY` y `CORS_ALLOWED_ORIGINS`. `SECRET_KEY` debe tener al menos 32 bytes para HS256.
+
+`CORS_ALLOWED_ORIGINS` es una lista separada por comas, no tiene valor por defecto en `prod` y no admite `*`: si falta o contiene el comodín, la aplicación falla en el arranque (A-18).
 
 `cloudinary.folder` se define en `application-prod.properties` como `${CLOUDINARY_FOLDER}` y el driver JDBC usa la clave estándar `spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver`.
 
@@ -84,7 +89,7 @@ Para ejecutar en local, exporta las variables en la shell o configúralas en el 
 
 ### Perfil `test`
 
-Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql`, `ddl-auto=validate` y valores dummy para Cloudinary, rutas y JWT. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql`, `ddl-auto=validate`, valores dummy para Cloudinary, rutas y JWT, y `app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:4200}`. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
 
 ## Arquitectura
 
@@ -94,6 +99,15 @@ El flujo es `web/controller` → interfaces de servicio → `service/impl` → r
 - `User` implementa `UserDetails`; las autoridades son `ROLE_CUSTOMER`/`ROLE_ADMIN` más los nombres de `Permission` leídos de base de datos.
 - `WebSecurity` termina en `anyRequest().permitAll()`; la restricción efectiva está en las anotaciones `@PreAuthorize` de los controladores.
 - `GlobalExceptionHandler` es el único lugar donde las excepciones de dominio se traducen a respuestas HTTP.
+- CORS se configura globalmente desde `app.cors.allowed-origins`, sin `@CrossOrigin` fijo en controladores.
+
+## Documentación de API y CORS
+
+`/swagger-ui/index.html` y `/v3/api-docs` están disponibles sin autenticación en todos los perfiles (A-19). La UI define el esquema `bearerAuth` para enviar `Authorization: Bearer <JWT>` en los endpoints protegidos.
+
+La documentación describe el contrato v1 tal como existe: `producId`, códigos y formatos de éxito no uniformes, serialización directa de `PageImpl` y errores `{status, message, timestamp}`. No se aplica un envelope global ni se renombra `producId` (A-17).
+
+CORS usa `CORS_ALLOWED_ORIGINS` como lista separada por comas (A-18): `dev` y `test` usan `http://localhost:4200` por defecto, mientras `prod` exige la variable y rechaza `*`. Se mantienen los métodos `HEAD`, `GET`, `PUT`, `POST`, `DELETE` y `PATCH`; se declaran `Authorization` y `Content-Type` como headers permitidos, se expone `Location` y `allowCredentials` sigue en `false`.
 
 ## Endpoints existentes
 
@@ -106,6 +120,7 @@ El flujo es `web/controller` → interfaces de servicio → `service/impl` → r
 | Carrito | `POST /api/cart/add-product`, `GET /api/cart/{userId}`, `DELETE /api/cart/remove-product/{userId}/{productId}`, `DELETE /api/cart/remove-product/all/{userId}`, `POST /api/cart/pay/{userId}` |
 | Analítica (solo `ADMIN`) | `GET /api/analytics/monthly-revenue`, `GET /api/analytics/top-products`, `GET /api/analytics/category-distribution` |
 | Métricas de archivos | `GET /api/contar-lineas`, `GET /api/contar-lineas-java` |
+| Documentación | `GET /swagger-ui/index.html`, `GET /v3/api-docs` |
 
 La creación y actualización de productos usan `multipart/form-data` con un campo `image` de tipo `MultipartFile`, no JSON. Los listados de productos usan los parámetros `page` y `size`.
 
@@ -117,9 +132,9 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 - Los roles `CUSTOMER` y `ADMIN` y los 12 permisos usados en `@PreAuthorize` se siembran con `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql` según las decisiones A-06 y A-10. `CUSTOMER` recibe 5 permisos y `ADMIN` 12; `analytics:read` solo se asigna a `ADMIN`. No se crean usuarios y el registro público sigue rechazando `ADMIN`.
 - Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización, `FlywayBaselineTest` y `SeedEssentialDataTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
-- Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es un campo aditivo autorizado, pero el resto de contratos de respuesta siguen sujetos a D6.
+- Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es el único campo aditivo autorizado. Según A-17, el resto de contratos de v1 se conserva y la estandarización se haría en una V2 separada.
 - Al borrar un producto o reemplazar su imagen se elimina el objeto de Cloudinary antes de modificar la BD y se borran todas las filas de `image` con la URL exacta anterior (A-14/A-15). Si Cloudinary falla, se conservan producto y fila y se responde `500`; no hay atomicidad distribuida ni outbox. El `publicId` se deriva de URLs canónicas, con transformación, versión o firma; una URL no interpretable falla explícitamente (A-16).
-- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes.
+- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes y OpenAPI las documenta como contrato v1.
 
 ## Comportamientos a preservar
 
