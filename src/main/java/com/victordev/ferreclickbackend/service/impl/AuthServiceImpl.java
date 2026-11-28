@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -33,10 +32,6 @@ import java.util.Optional;
 public class AuthServiceImpl implements IAuthService {
 
     private final UserRepository userRepository;
-    /**
-     * Configuración de seguridad HTTP.
-     */
-    private final HttpSecurity http;
     /**
      * Detalles del usuario.
      */
@@ -85,19 +80,12 @@ public class AuthServiceImpl implements IAuthService {
     }
 
     /**
-     * Cierra la sesión de un usuario.
+     * Cierra la sesión local limpiando el contexto de seguridad. No revoca el JWT emitido (A-09),
+     * que sigue vigente hasta su expiración.
      */
     @Override
     public void logout() {
-        try {
-            http.logout(httpSecurityLogoutConfigurer -> {
-                httpSecurityLogoutConfigurer.deleteCookies("JSESSIONID")
-                        .clearAuthentication(true)
-                        .invalidateHttpSession(true);
-            });
-        } catch (Exception e) {
-            throw new AuthUserException("Error logging out.");
-        }
+        SecurityContextHolder.clearContext();
     }
 
     /**

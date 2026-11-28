@@ -127,5 +127,5 @@ Salvo decisión explícita, se conservan estos comportamientos heredados:
 - Añadir un producto existente al carrito **sobrescribe** la cantidad, no la acumula.
 - `/api/cart/pay/{userId}` es un pago simulado: marca el carrito como completado y crea uno nuevo; no hay pasarela ni entidad `Order`.
 - El registro con rol `ADMIN` está bloqueado.
-- El logout no revoca el token: la implementación actual configura un `HttpSecurity` inyectado y no invalida el JWT emitido.
+- El logout limpia el contexto de seguridad local y no revoca el token: el JWT sigue vigente hasta expirar.
 - Las visibilidades y formatos de respuesta actuales no se cambian sin aprobación.

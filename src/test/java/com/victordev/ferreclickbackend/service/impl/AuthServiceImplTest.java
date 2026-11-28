@@ -13,7 +13,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -34,9 +33,6 @@ class AuthServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
-    private HttpSecurity http;
-
-    @Mock
     private UserDetailsService userDetailsService;
 
     @Mock
@@ -50,7 +46,7 @@ class AuthServiceImplTest {
     @BeforeEach
     void setUp() {
         authService = new AuthServiceImpl(
-                userRepository, http, userDetailsService, authenticationManager, jwtService);
+                userRepository, userDetailsService, authenticationManager, jwtService);
     }
 
     @AfterEach
@@ -74,6 +70,17 @@ class AuthServiceImplTest {
         when(userRepository.findByUsernameIgnoreCase("conectado")).thenReturn(Optional.of(user));
 
         assertThat(authService.isLegalUser(99L)).isTrue();
+    }
+
+    @Test
+    @DisplayName("logout limpia el contexto de seguridad local")
+    void logoutClearsSecurityContext() {
+        authenticateUser();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNotNull();
+
+        authService.logout();
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
     private User authenticateUser() {
