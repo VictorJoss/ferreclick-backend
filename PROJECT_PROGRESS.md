@@ -11,17 +11,17 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | En curso (1/6 tareas completadas) |
-| Progreso global | 7/17 tareas completadas |
-| Ejecución en esta sesión | T-07 completada, commiteada y fusionada en `main` desde `feature/t07-prod-arrancable`; sin push |
+| Estado de la fase actual | En curso (2/6 tareas completadas) |
+| Progreso global | 8/17 tareas completadas |
+| Ejecución en esta sesión | T-08 completada, verificada, commiteada y fusionada en `main` desde `fix/t08-jwt-filter-errors`; sin push |
 
-T-01 a T-07 quedan completadas. T-08..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-08 quedan completadas. T-09..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-08; T-07 quedó completada, verificada en verde con limitación de MySQL, commiteada y fusionada en `main`.
+- Ninguno por dependencias para T-12, aunque su criterio de borrado de la fila `Image` requiere confirmación del usuario. T-08 quedó completada, verificada en verde, commiteada y fusionada en `main` desde `fix/t08-jwt-filter-errors`, sin push.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -55,7 +55,7 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 | T-05 | 1 | P0 | Completada | Validada con H2; sin MySQL real |
 | T-06 | 1 | P1 | Completada | Limitación de H2 registrada |
 | T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
-| T-08 | 2 | P1 | Pendiente | Ninguno |
+| T-08 | 2 | P1 | Completada | Sin push |
 | T-09 | 2 | P1 | Pendiente | D9 |
 | T-10 | 2 | P1 | Pendiente | D4, D5 |
 | T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
@@ -76,18 +76,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 4 | 0 | 1 |
+| 2 | Correcciones | 3 | 0 | 2 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **9** | **0** | **7** |
+| **Total** |  | **8** | **0** | **8** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Ejecutar **T-08 — Errores JWT fuera del advice**: capturar `UsernameNotFoundException`/`AuthenticationException` en `JwtAuthenticationFilter` y devolver `ErrorResponse` JSON con 401. Está desbloqueada por T-03; T-09, T-10 y T-11 siguen condicionadas por D9, D4/D5 y D1/D2 respectivamente.
+Ejecutar **T-12 — Ciclo de vida de imágenes**: evitar huérfanos remotos y en base de datos al borrar productos. Está desbloqueada por T-02, aunque conviene confirmar con el usuario si la fila `Image` debe eliminarse porque afecta datos. T-09, T-10 y T-11 siguen condicionadas por D9, D4/D5 y D1/D2 respectivamente.
 
 ## Registro de ejecución
 
@@ -170,6 +170,17 @@ Ejecutar **T-08 — Errores JWT fuera del advice**: capturar `UsernameNotFoundEx
 - **Commits:** `ce519bd` (implementación) y de documentación. El usuario aprobó T-07 y autorizó commit y fusión en `main`, sin push.
 - **Pendientes/bloqueos:** sin MySQL no se pudo ejecutar el arranque con `--spring.profiles.active=prod`, por lo que el criterio de aceptación de arranque real queda verificado solo de forma estática y con tests herméticos. La revalidación contra la base de Compose está prevista en T-15. El cliente web que consume `/api/contar-lineas*` deberá ajustarse fuera de este repositorio; D1, D2, D4–D6 y D9 siguen pendientes.
 
+### T-08 — Errores JWT fuera del advice
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`; sin push.
+- **Rama:** `fix/t08-jwt-filter-errors` (creada desde `main` en `c77ae90`).
+- **Cambios realizados:** `JwtAuthenticationFilter` captura `AuthenticationException` —incluido `UsernameNotFoundException`— además de `JwtException`. En ese caso escribe `ErrorResponse` con `401` y `{status,message,timestamp}` directamente en la respuesta y detiene la cadena de filtros; no depende de `@RestControllerAdvice`. El `ObjectMapper` de Spring Boot se inyecta sin añadir dependencias. Se conservan sin cambios el registro y la continuación ante `JwtException`, y la continuación directa cuando no hay token.
+- **Archivos afectados:** `src/main/java/com/victordev/ferreclickbackend/web/filter/JwtAuthenticationFilter.java`, `src/test/java/com/victordev/ferreclickbackend/web/filter/JwtAuthenticationFilterTest.java` (nuevo). Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=JwtAuthenticationFilterTest test` (4 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (49 tests), con las ocho variables externas eliminadas del proceso. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos; `clean verify`: 49 tests, 0 fallos, 0 errores, 0 omitidos. El test nuevo cubre usuario eliminado (401 JSON y cadena detenida), `JwtException` heredado, token ausente y token válido. `contextLoads` confirma que el filtro se construye con el `ObjectMapper` del contexto sin fallos de wiring. El aviso de `PageImpl` sigue siendo el ya registrado en T-03/T-19.
+- **Commits:** `9c39cd4` — `fix: return 401 JSON for JWT authentication failures` (implementación y test); este registro de documentación. El usuario aprobó posteriormente el commit y la fusión en `main`, ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** ninguno para T-12. T-09, T-10 y T-11 continúan condicionadas por D9, D4/D5 y D1/D2 respectivamente.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -186,3 +197,4 @@ Ejecutar **T-08 — Errores JWT fuera del advice**: capturar `UsernameNotFoundEx
 | 2026-11-28 | T-06 completada en `test/t06-integracion-bd-analitica`: `AnalyticsRepositoryTest` congela las tres consultas JPQL y `RelationshipCascadeTest` cubre los cascades actuales. `clean verify` con 43 tests en verde y sin secretos. Commits `ee62a35` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 3/3; fase 2 queda como siguiente. |
 | 2026-11-28 | D7 resuelta por el usuario como A-08: `/api/contar-lineas*` queda limitado a `dev`/`metrics`; el cliente web se ajustará después fuera de este repositorio. Sin cambios de código en este registro. |
 | 2026-11-28 | T-07 completada en `feature/t07-prod-arrancable` (`ce519bd`): driver JDBC estándar, `CLOUDINARY_FOLDER` en `prod`, `.env` ignorado y `FileController` condicionado por perfil. `clean verify` con 45 tests en verde y sin secretos. Commits de implementación y documentación; fusionada en `main` con `--ff-only`, sin push. Fase 2: 1/6. |
+| 2026-11-28 | T-08 completada en `fix/t08-jwt-filter-errors` (`9c39cd4`): `AuthenticationException` responde 401 JSON fuera del advice y se mantiene el comportamiento anterior para `JwtException` y token ausente. `clean verify` con 49 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 2/6. |
