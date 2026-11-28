@@ -11,18 +11,18 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | En curso (5/6 tareas completadas) |
-| Progreso global | 11/17 tareas completadas |
-| Ejecución en esta sesión | D11, D12 y D13 aprobadas como A-14, A-15 y A-16; commit `8d63145` fusionado en `main`; sin código ni push |
+| Estado de la fase actual | Completada (6/6 tareas) |
+| Progreso global | 12/17 tareas completadas |
+| Ejecución en esta sesión | T-12 implementada, verificada y commiteada como `1132f99` en `fix/t12-ciclo-vida-imagenes`; fusión autorizada, sin push |
 
-T-01 a T-11 quedan completadas. T-12..T-17 siguen **Pendientes**. T-12 quedó desbloqueada por A-14/A-15/A-16, pero no se inició; solo se actualizaron documentos de proceso. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-12 quedan completadas. T-13..T-17 siguen **Pendientes**. T-13 depende de D6; T-14 está desbloqueada por dependencias. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-11: quedó completada y verificada en `refactor/t11-reglas-carrito`; commits `29855d4` y `72fe6b1`, fusionados en `main` sin push. D10 sigue fuera de su alcance.
-- Ninguno por dependencias para T-12: D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16; la tarea sigue pendiente de ejecución.
+- Ninguno derivado de T-12: quedó completada y verificada en `fix/t12-ciclo-vida-imagenes`; commit `1132f99`, fusión autorizada, sin push. D11-D13 se aplicaron como A-14/A-15/A-16.
+- T-13 sigue bloqueada por D6: no se cambiarán contratos ni se estabilizará la serialización de páginas sin decisión del usuario.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
@@ -77,7 +77,7 @@ D10 se creó el 2026-11-28 y sigue pendiente: garantizar un único carrito activ
 | T-09 | 2 | P1 | Completada | Sin push |
 | T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
 | T-11 | 2 | P1 | Completada | Sin push; D10 fuera de alcance |
-| T-12 | 2 | P2 | Pendiente | D11-D13 resueltas (A-14/A-15/A-16); sin bloqueo |
+| T-12 | 2 | P2 | Completada | Commit `1132f99`, fusión autorizada, sin push; sin MySQL ni Cloudinary reales |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
@@ -94,18 +94,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 1 | 0 | 5 |
+| 2 | Correcciones | 0 | 0 | 6 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **6** | **0** | **11** |
+| **Total** |  | **5** | **0** | **12** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), ya desbloqueada por A-14/A-15/A-16 y aún no iniciada. No se tocó código en esta sesión. D6 continúa pendiente para T-13 y D10 para una tarea futura.
+La siguiente tarea desbloqueada por dependencias es **T-14 — Dockerfile multi-stage** (P1, Fase 4). **T-13 — Contratos, OpenAPI y CORS** sigue pendiente de D6; si se desea respetar el orden de fases del plan, hay que resolver D6 antes de pasar a la Fase 3. D10 continúa pendiente para una tarea futura.
 
 ## Registro de ejecución
 
@@ -230,7 +230,18 @@ La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), 
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=CartServiceImplTest,AuthServiceImplTest test` (9 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (61 tests), con las ocho variables externas eliminadas del entorno. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 61 tests, 0 fallos, 0 errores, 0 omitidos. Sin regresiones en los tests de caracterización ni de integración. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
 - **Commits:** `29855d4` — `refactor: clarify cart ownership check` (implementación y tests); `72fe6b1` — `docs: record T-11 completion` (seguimiento). Fusionados en `main` con `--ff-only`; no se hizo push.
-- **Pendientes/bloqueos:** D10 sigue pendiente y fuera de alcance; no se añadió constraint de carrito activo único. T-12 queda como siguiente tarea, condicionada a confirmar el criterio de borrado de la fila `Image`.
+- **Pendientes/bloqueos:** D10 sigue pendiente y fuera de alcance; no se añadió constraint de carrito activo único. T-12 quedó desbloqueada posteriormente por A-14/A-15/A-16.
+
+### T-12 — Ciclo de vida de imágenes
+
+- **Estado:** completada, verificada y commiteada; fusión autorizada, sin push.
+- **Rama:** `fix/t12-ciclo-vida-imagenes` (creada desde `main` en `30bb030`).
+- **Cambios realizados:** `ImageRepository` expone `deleteAllByUrl`; `ImageServiceImpl.deleteImage` elimina todas las filas con la URL exacta después de borrar el objeto remoto y propaga `DeleteImageException` si Cloudinary falla. `ProductServiceImpl.deleteProduct` borra primero la imagen y después la fila del producto, conservando `ProductException` para `DataIntegrityViolationException`; `updateProduct` ya eliminaba la URL anterior y ahora esa limpieza incluye la fila `Image`. `CloudinayServiceImpl.extractPublicId` deriva el `publicId` relativo a `cloudinary.folder`, ignora firma `s--...--`, transformaciones, versión (`v1` incluido), extensión de formato y query string, y falla explícitamente con `DeleteImageException` si no puede interpretar la URL. README actualizado: ya no afirma que la tabla `image` nunca se limpia.
+- **Archivos afectados:** `ImageRepository`, `ImageServiceImpl`, `CloudinayServiceImpl`, `ProductServiceImpl`, `README.md`; nuevos tests `CloudinayServiceImplTest`, `ImageServiceImplTest`, `ImageRepositoryTest` y `ProductServiceImplTest`. Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=CloudinayServiceImplTest,ImageServiceImplTest,ImageRepositoryTest,ProductServiceImplTest test` (16 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (77 tests), sin MySQL, Cloudinary real ni variables de entorno. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos; `clean verify`: 77 tests, 0 fallos, 0 errores, 0 omitidos. Los tests cubren seis formatos de URL, tres URLs inválidas, carpeta vacía, borrado exacto de múltiples filas con H2, orden remoto→BD, conservación del producto ante fallo remoto y reemplazo de imagen. No hay regresiones en caracterización, analítica, seed ni contexto. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
+- **Commit:** `1132f99` — `fix: clean up product image lifecycle` (implementación, tests y README); este registro de seguimiento se incluye en el commit de documentación. El usuario autorizó la fusión en `main`, que se ejecuta a continuación; no se hizo push.
+- **Pendientes/bloqueos:** no se dispone de Cloudinary real ni de MySQL externo: el borrado remoto se verificó con `Uploader` mockeado y las URLs de ejemplo se contrastaron con el SDK 2.0.0, que genera `/v1/` por defecto y un query `_a`. No se añadió migración, FK, outbox ni cambio de contrato; no hay decisiones nuevas porque A-14/A-15/A-16 ya estaban aprobadas. D6 sigue pendiente para T-13.
 
 ## Historial de actualizaciones
 
@@ -257,3 +268,4 @@ La siguiente tarea prioritaria es **T-12 — Ciclo de vida de imágenes** (P2), 
 | 2026-11-28 | D10 creada para el constraint de carrito activo único; se acuerda dejarla fuera de T-11 y evaluarla en una tarea futura. Sigue pendiente; sin cambios de esquema ni código. |
 | 2026-11-28 | T-11 completada en `refactor/t11-reglas-carrito`: `isLegalUser` renombrado a `isDifferentUser` y comprobación de propiedad centralizada en `CartServiceImpl`. `clean verify` con 61 tests en verde y sin secretos. Commits `29855d4` y `72fe6b1`, fusionados en `main` con `--ff-only`, sin push; fase 2 queda 5/6. |
 | 2026-11-28 | D11, D12 y D13 aprobadas por el usuario como A-14, A-15 y A-16: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Solo documentación; T-12 queda desbloqueada sin iniciar. Commit `8d63145`, fusionado en `main` con `--ff-only`, sin push. |
+| 2026-11-28 | T-12 completada en `fix/t12-ciclo-vida-imagenes` (`1132f99`): limpieza de filas `Image` por URL exacta, borrado remoto antes de tocar BD y parser de `publicId` con versión, transformación, firma y fallo explícito. `clean verify` con 77 tests en verde y sin secretos. Fusión en `main` autorizada, sin push; fase 2 completada. |
