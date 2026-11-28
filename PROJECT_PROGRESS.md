@@ -13,7 +13,7 @@
 | Fase actual | Fase 2 — Correcciones |
 | Estado de la fase actual | En curso (4/6 tareas completadas) |
 | Progreso global | 10/17 tareas completadas |
-| Ejecución en esta sesión | T-10 implementada y verificada; cambios sin commit ni fusión a la espera de autorización |
+| Ejecución en esta sesión | D1 y D2 resueltas como A-12 y A-13; D10 creada y dejada fuera de T-11; solo documentación, sin cambios de código |
 
 T-01 a T-10 quedan completadas. T-11..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
@@ -21,8 +21,9 @@ T-01 a T-10 quedan completadas. T-11..T-17 siguen **Pendientes**. T-18 y T-19 so
 
 ### Bloqueos de ejecución inmediata
 
+- Ninguno por dependencias para T-11: D1 y D2 quedaron resueltas como A-12 y A-13, por lo que se ejecutará sin cambiar reglas de negocio. D10 queda fuera de su alcance.
 - Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
-- T-10 quedó implementada y verificada sin bloqueos: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
+- T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 sigue pendiente para el resto de contratos, pero no impidió el campo aditivo `year`.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -32,12 +33,13 @@ T-01 a T-10 quedan completadas. T-11..T-17 siguen **Pendientes**. T-18 y T-19 so
 | Decisión | Tareas afectadas | Efecto |
 |---|---|---|
 | D9 — Logout con o sin revocación | T-09 | Resuelta como A-09; T-09 completada sin revocación |
-| D1 — Cantidad: sobrescribir o acumular | T-11 | Define si se conserva o cambia el comportamiento del commit `2e187bc` |
-| D2 — Pago simulado o real | T-11 | Define si se mantiene el cierre de carrito actual |
+| D1 — Cantidad: sobrescribir o acumular | T-11 | Resuelta como A-12: se conserva la sobrescritura del commit `2e187bc` |
+| D2 — Pago simulado o real | T-11 | Resuelta como A-13: se mantiene el cierre de carrito actual |
 | D4 — Visibilidad de analítica | T-10 | Resuelta como A-10: `analytics:read` solo para `ADMIN` |
 | D5 — Definición de métricas | T-10 | Resuelta como A-11: completados, mes/año y unidades |
 | D6 — Contratos de respuesta | T-13 | Define si se conservan o se versionan |
 | D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
+| D10 — Carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente: hoy solo es una convención del servicio, sin constraint en `V1` |
 
 D7 quedó resuelta el 2026-11-28 como A-08: los endpoints solo se registran en `dev`/`metrics` y T-15 no necesita montar volúmenes para `prod`.
 
@@ -47,9 +49,15 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 
 D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT, que sigue vigente hasta expirar; no se añade token store. T-09 se ejecutó después conforme a esa decisión.
 
-D4 quedó resuelta el 2026-11-28 como A-10: `/api/analytics/**` exige `analytics:read`, permiso nuevo que solo se asigna a `ADMIN`. T-10 deberá añadirlo en `V3`, cambiar los `@PreAuthorize` y verificar 401/403/200. El consumidor web deberá ajustarse fuera de este repositorio.
+D4 quedó resuelta el 2026-11-28 como A-10: `/api/analytics/**` exige `analytics:read`, permiso nuevo que solo se asigna a `ADMIN`. T-10 lo añadió en `V3`, cambió los `@PreAuthorize` y verificó 401/403/200. El consumidor web deberá ajustarse fuera de este repositorio.
 
 D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos completados como aproximación basada en carritos, ingresos agrupados por mes/año y categorías por unidades, manteniendo las claves JSON. D6 continúa pendiente para el resto de contratos.
+
+D1 quedó resuelta el 2026-11-28 como A-12: se conserva la sobrescritura de cantidad con `setQuantity(quantity)`. T-11 mantendrá el test de caracterización y no cambiará DTOs ni respuestas.
+
+D2 quedó resuelta el 2026-11-28 como A-13: `/api/cart/pay/{userId}` sigue siendo un checkout simulado que marca el carrito activo como completado y crea otro vacío. No se añaden órdenes, pasarela ni secretos.
+
+D10 se creó el 2026-11-28 y sigue pendiente: garantizar un único carrito activo por usuario en base de datos requiere una decisión de mecanismo y de limpieza de duplicados. Se acordó dejarlo fuera de T-11; hoy `getActiveCart()` solo toma el primero con `findFirst()` y `V1` no define constraint.
 
 ## Tabla de tareas
 
@@ -64,8 +72,8 @@ D5 quedó resuelta el 2026-11-28 como A-11: las tres métricas usan carritos com
 | T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
 | T-08 | 2 | P1 | Completada | Sin push |
 | T-09 | 2 | P1 | Completada | Sin push |
-| T-10 | 2 | P1 | Completada | Sin commit; D6 sigue pendiente para contratos generales |
-| T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
+| T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
+| T-11 | 2 | P1 | Pendiente | D1/D2 resueltas (A-12/A-13); D8 resuelta (A-07); D10 fuera de alcance |
 | T-12 | 2 | P2 | Pendiente | Ninguno |
 | T-13 | 3 | P2 | Pendiente | D6 |
 | T-14 | 4 | P1 | Pendiente | Ninguno |
@@ -83,18 +91,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 1 | 0 | 4 |
+| 2 | Correcciones | 2 | 0 | 4 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **6** | **0** | **10** |
+| **Total** |  | **7** | **0** | **10** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La siguiente tarea prioritaria es **T-12 — Borrado de imagen**, una vez confirmado el criterio de borrado de la fila `Image`. T-11 sigue condicionada por D1/D2 y D6 continúa pendiente para T-13. T-10 quedó verificada en la rama `feature/t10-consistencia-analitica`, pero sus cambios aún no se han commiteado ni fusionado.
+La siguiente tarea prioritaria es **T-11 — Reglas de carrito**, ya desbloqueada por A-12 y A-13 y sin cambios de reglas de negocio. T-12 sigue requiriendo confirmar el criterio de borrado de la fila `Image`; D6 continúa pendiente para T-13 y D10 para una tarea futura. T-10 quedó commiteada como `27bffa7` y fusionada en `main` sin push.
 
 ## Registro de ejecución
 
@@ -201,13 +209,13 @@ La siguiente tarea prioritaria es **T-12 — Borrado de imagen**, una vez confir
 
 ### T-10 — Consistencia de analítica
 
-- **Estado:** completada y verificada; pendiente de autorización para commit, fusión y push.
+- **Estado:** completada, verificada, commiteada y fusionada en `main`; sin push.
 - **Rama:** `feature/t10-consistencia-analitica` (creada desde `main` en `07348ef`, con `origin/main` sin cambios nuevos tras `git fetch`).
 - **Cambios realizados:** los tres endpoints de `/api/analytics/**` exigen `hasAuthority('analytics:read')` según A-10. `V3__seed_analytics_read_permission.sql` siembra ese permiso de forma idempotente y lo asigna solo a `ADMIN`. Las consultas usan carritos `completed=true`: ingresos agrupados por `YEAR`/`MONTH`, top productos y categorías con `SUM(quantity)`, conservando `productName`, `totalSold` y `count`. `MonthlyRevenueDto` añade el campo aditivo `year`. `AnalyticsServiceImpl` mapea año, mes e importe y preserva `AnalyticsDataNotFoundException` para no convertir el `404` en un `500`. Para cumplir el `401` exigido para peticiones anónimas, `GlobalExceptionHandler` distingue el rechazo anónimo en analítica y mantiene `403` para usuarios autenticados y para el resto de endpoints. README actualizado con la migración, el acceso y la definición de métricas.
 - **Archivos afectados:** `AnalyticsController`, `AnalyticsRepository`, `AnalyticsServiceImpl`, `MonthlyRevenueDto`, `GlobalExceptionHandler`, `V3__seed_analytics_read_permission.sql` (nuevo), `README.md`; tests `AnalyticsRepositoryTest`, `SeedEssentialDataTest`, `GlobalExceptionHandlerTest`, `AnalyticsServiceImplTest` (nuevo) y `AnalyticsAccessTest` (nuevo). Documentación de proceso: `PROJECT_PROGRESS.md`.
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AnalyticsRepositoryTest,AnalyticsServiceImplTest,AnalyticsAccessTest,SeedEssentialDataTest,GlobalExceptionHandlerTest test` (24 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (61 tests), con las ocho variables externas eliminadas del entorno. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 61 tests, 0 fallos, 0 errores, 0 omitidos. El test de acceso confirma 401 anónimo, 403 `CUSTOMER` y 200 `ADMIN` con el cuerpo acordado; el test de repositorio confirma `(2024,1,20.0)`, `(2024,2,15.0)` y `(2025,1,10.0)`, además de 3 unidades por producto y 6/3 por categoría. El test de seed confirma 12 permisos, 17 asignaciones, `analytics:read` solo para `ADMIN` y la idempotencia de `V2`/`V3`.
-- **Commits:** ninguno. No se hicieron merges ni pushes; los cambios siguen en el árbol de trabajo de la rama indicada.
+- **Commits:** `27bffa7` — `fix: make analytics consistent and admin-only`. Fusionada en `main` con `--ff-only`; no se hizo push.
 - **Pendientes/bloqueos:** la validación se realizó solo con H2 y `ddl-auto=validate`; no hay MySQL real en este entorno. El consumidor Angular debe ajustarse fuera de este repositorio por A-10. D6 permanece sin resolver para cualquier cambio de contrato adicional; `year` es el único campo aditivo autorizado.
 
 ## Historial de actualizaciones
@@ -230,4 +238,6 @@ La siguiente tarea prioritaria es **T-12 — Borrado de imagen**, una vez confir
 | 2026-11-28 | D9 resuelta por el usuario como A-09: logout sin revocación, sin token store; T-09 quedó desbloqueada. Solo documentación, sin cambios de código. |
 | 2026-11-28 | T-09 completada en `fix/t09-logout-real-behavior` (`5964054`): logout sin `HttpSecurity`, limpieza del contexto local y test de reutilización del JWT. `clean verify` con 51 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 3/6. |
 | 2026-11-28 | D4 y D5 resueltas como A-10 y A-11: analítica solo para `ADMIN` con `analytics:read` en `V3`, y métricas basadas en carritos completados con ingresos por mes/año y categorías por unidades. Solo documentación de proceso en `docs/d4-d5-analytics-decisions`, sin cambios de código; commiteada y fusionada en `main` con `--ff-only`, sin push. T-10 queda desbloqueada. |
-| 2026-11-28 | T-10 completada en `feature/t10-consistencia-analitica`: `analytics:read` restringe la analítica a `ADMIN`, `V3` siembra el permiso y las métricas usan carritos completados con `year` aditivo. `clean verify` con 61 tests en verde y sin secretos. Sin commit, fusión ni push. Fase 2: 4/6. |
+| 2026-11-28 | T-10 completada en `feature/t10-consistencia-analitica`: `analytics:read` restringe la analítica a `ADMIN`, `V3` siembra el permiso y las métricas usan carritos completados con `year` aditivo. `clean verify` con 61 tests en verde y sin secretos. Commit `27bffa7`, fusionada en `main` con `--ff-only`, sin push. Fase 2: 4/6. |
+| 2026-11-28 | D1 y D2 resueltas por el usuario como A-12 y A-13: conservar la sobrescritura de cantidad y mantener el pago simulado. T-11 queda desbloqueada sin cambios de reglas de negocio. Solo documentación, sin código. |
+| 2026-11-28 | D10 creada para el constraint de carrito activo único; se acuerda dejarla fuera de T-11 y evaluarla en una tarea futura. Sigue pendiente; sin cambios de esquema ni código. |

@@ -150,7 +150,7 @@ T-01
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
-T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1, D2 y D6 siguen pendientes para T-11 y T-13.
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 puede ejecutarse sin cambiar reglas de negocio. D6 sigue pendiente para T-13 y D10 queda fuera de T-11.
 
 Hallazgo de T-02 (propuesta no aprobada): `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. Se propone T-18 como prerrequisito de T-16. No modifica el total de 17 tareas aprobadas.
 
@@ -261,11 +261,11 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 ### T-11 — Reglas de carrito
 
 - **Objetivo:** reducir confusión sin cambiar el contrato salvo decisión.
-- **Descripción:** renombrar `isLegalUser` a `isDifferentUser` conservando la lógica, extraer un helper de propiedad en `CartServiceImpl` y, solo con D1/D2, cambiar la cantidad a acumulativa y añadir constraint de carrito activo único.
+- **Descripción:** renombrar `isLegalUser` a `isDifferentUser` conservando la lógica y extraer un helper de propiedad en `CartServiceImpl`. Según A-12 se conserva la sobrescritura de cantidad y según A-13 se mantiene el pago simulado. No se añade constraint de carrito activo único: D10 queda como decisión futura.
 - **Prioridad:** P1. **Fase:** 2.
 - **Archivos:** `IAuthService`, `AuthServiceImpl`, `CartServiceImpl`, migración si aplica, tests.
-- **Dependencias:** T-03, D1, D2; D8 resuelta en A-07 conserva el bloqueo heredado de `ADMIN`.
-- **Criterios de aceptación:** sin decisión, comportamiento idéntico y tests en verde; con decisión, reglas nuevas cubiertas por tests.
+- **Dependencias:** T-03; D1 resuelta en A-12, D2 resuelta en A-13 y D8 resuelta en A-07 conservan el bloqueo heredado de `ADMIN`. D10 queda fuera del alcance de T-11.
+- **Criterios de aceptación:** con A-12/A-13, comportamiento idéntico y tests en verde; D10 queda documentado como decisión futura, sin migración de constraint en esta tarea.
 - **Verificación:** `./mvnw -Dtest=CartServiceImplTest test`.
 
 ### T-12 — Ciclo de vida de imágenes
@@ -374,12 +374,12 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09. D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D1, D2 y D6 siguen pendientes. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09 y D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13. Siguen pendientes D6 y D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
-| D1 | Cantidad al añadir producto: sobrescribir o acumular | T-11 | Pendiente |
-| D2 | Pago: simulado o con pasarela/órdenes reales | T-11 | Pendiente |
+| D1 | Cantidad al añadir producto: sobrescribir o acumular | T-11 | Resuelta (A-12) |
+| D2 | Pago: simulado o con pasarela/órdenes reales | T-11 | Resuelta (A-13) |
 | D3 | Matriz exacta de permisos por rol | T-05, T-06 | Resuelta (A-06) |
 | D4 | Visibilidad pública de `/api/analytics/**` | T-10 | Resuelta (A-10) |
 | D5 | Definición de “top” y conteo de categorías | T-10 | Resuelta (A-11) |
@@ -387,5 +387,6 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Resuelta (A-09) |
+| D10 | Constraint de carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente |
 
 Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.

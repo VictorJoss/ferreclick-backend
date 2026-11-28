@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 11 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4 y A-11 aprueba D5 el 2026-11-28 |
+| Decisiones aprobadas por el usuario | 13 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1 y A-13 aprueba D2 el 2026-11-28 |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 3 | D1, D2 y D6 |
-| Decisiones pendientes resueltas | 6 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11 |
+| Decisiones pendientes | 2 | D6 y D10 |
+| Decisiones pendientes resueltas | 8 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13 |
 
-Quedan pendientes D1, D2 y D6. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+Quedan pendientes D6 y D10. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -93,6 +93,20 @@ Quedan pendientes D1, D2 y D6. Las recomendaciones provisionales no son decision
 - **Justificación:** no hay pasarela de pago ni entidad `Order` (A-03), y `completed=true` lo fija `/api/cart/pay/{userId}`; es la aproximación más cercana a una compra disponible y permite un único criterio en las tres consultas. Agrupar por año evita mezclar el mismo mes de ejercicios distintos. Conservar las claves evita romper al consumidor actual.
 - **Consecuencias:** T-10 ajusta `AnalyticsRepository`, `MonthlyRevenueDto`, `AnalyticsServiceImpl`, las expectativas de `AnalyticsRepositoryTest` y añade cobertura de servicio y seguridad. El campo `year` es aditivo en v1; **D6 sigue pendiente** para el resto de contratos (`producId`, formatos de éxito y posible envelope). Las listas vacías siguen traduciéndose en 404 mediante `AnalyticsDataNotFoundException`, caso más frecuente al filtrar por completados. README se actualizará al implementar T-10, no en esta sesión de decisión.
 
+### A-12 — Cantidad al añadir producto existente (D1)
+
+- **Decisión:** conservar la sobrescritura de cantidad. Si el producto ya está en el carrito activo, `CartServiceImpl` mantiene `setQuantity(quantity)`; no se acumula con la cantidad previa.
+- **Alternativas consideradas:** acumular `getQuantity() + quantity`; conservar `setQuantity(quantity)`.
+- **Justificación:** el commit `2e187bc` cambió deliberadamente de acumular a sobrescribir y A-02 exige preservar el comportamiento observado salvo decisión explícita. No hay evidencia de que el consumidor actual espere acumulación.
+- **Consecuencias:** T-11 no modifica la regla de cantidad, mantiene el test de caracterización correspondiente y no cambia DTOs ni respuestas. Cualquier cambio futuro requiere una decisión nueva.
+
+### A-13 — Pago simulado en `/api/cart/pay/{userId}` (D2)
+
+- **Decisión:** conservar el checkout simulado: marcar el carrito activo como `completed=true` y crear un carrito nuevo y vacío. No se añaden entidad `Order`, pasarela de pago, secretos ni endpoints nuevos.
+- **Alternativas consideradas:** mantener el cierre de carrito actual; integrar una pasarela real con órdenes persistentes.
+- **Justificación:** no hay indicios de pagos ni órdenes en el repositorio y A-03 excluye ampliar el alcance aprobado. A-11 ya documenta que las métricas derivadas de carritos completados son una aproximación, no un pago real.
+- **Consecuencias:** T-11 documenta el pago como simulado y preserva el contrato actual. No se crea migración de órdenes ni se introducen dependencias externas.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
@@ -145,8 +159,8 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 
 | ID | Pregunta concreta | Opciones | Recomendación provisional | Consecuencia si no se resuelve | Estado |
 |---|---|---|---|---|---|
-| D1 | ¿La cantidad al añadir un producto existente debe sobrescribirse o acumularse? | Conservar `setQuantity(quantity)`; acumular `getQuantity() + quantity` | Conservar hasta confirmar con el consumidor; el commit `2e187bc` fue deliberado | T-11 solo renombra helpers; queda test de caracterización | Pendiente |
-| D2 | ¿`/api/cart/pay/{userId}` es un checkout simulado o debe integrar pasarela/órdenes? | Mantener cierre de carrito + nuevo carrito; añadir pasarela y `Order` | Mantener simulado; no hay evidencia ni dependencia de pagos | T-11 documenta el pago como simulado | Pendiente |
+| D1 | ¿La cantidad al añadir un producto existente debe sobrescribirse o acumularse? | Conservar `setQuantity(quantity)`; acumular `getQuantity() + quantity` | Resuelta por A-12: conservar sobrescritura | T-11 mantiene la regla y el test de caracterización | Resuelta el 2026-11-28 |
+| D2 | ¿`/api/cart/pay/{userId}` es un checkout simulado o debe integrar pasarela/órdenes? | Mantener cierre de carrito + nuevo carrito; añadir pasarela y `Order` | Resuelta por A-13: mantener simulado | T-11 documenta el pago como simulado | Resuelta el 2026-11-28 |
 | D3 | ¿Cuál es la matriz exacta de permisos por `CUSTOMER` y `ADMIN`? | Permisos mínimos por rol; `ADMIN` con todos; matriz personalizada | Resuelta por A-06 | T-05 ya puede definir asignaciones definitivas | Resuelta el 2026-11-28 |
 | D4 | ¿`/api/analytics/**` debe seguir siendo público? | `permitAll()`; exigir autoridad; exigir solo autenticación | Resuelta por A-10 | T-10 añade `analytics:read` solo para `ADMIN` | Resuelta el 2026-11-28 |
 | D5 | ¿“Top productos/categorías” mide lo añadido al carrito o lo comprado? ¿Las categorías cuentan filas o unidades? | Incluir carritos activos; solo completados; `COUNT(ci)` vs `SUM(ci.quantity)` | Resuelta por A-11 | T-10 unifica criterios, añade año y documenta la aproximación | Resuelta el 2026-11-28 |
@@ -154,8 +168,11 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Resuelta por A-09 | T-09 documenta la no revocación y elimina la configuración inútil | Resuelta el 2026-11-28 |
+| D10 | ¿Debe garantizarse un único carrito activo por usuario a nivel de base de datos? | Mantener la convención actual del servicio; índice parcial/generated column; tabla separada de carrito activo | Mantener fuera de T-11; evaluar en una tarea futura con migración y limpieza de duplicados | T-11 no añade constraint; el comportamiento actual queda documentado | Pendiente |
 
 > D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8. Quedó resuelta el 2026-11-28 como A-09.
+
+> D10 se creó el 2026-11-28 al resolver D1/D2. T-11 deja explícitamente fuera el constraint de carrito activo único: hoy no existe en `V1` y `getActiveCart()` solo toma el primer carrito no completado con `findFirst()`. Exigirlo en base de datos requiere decidir el mecanismo y qué hacer con duplicados existentes.
 
 ## 5. Historial de decisiones
 
@@ -168,3 +185,5 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D9: logout sin revocación; el JWT sigue vigente hasta expirar y no se añade token store. Se registra como A-09; D9 pasa a estado resuelta. Sin cambios de código. |
 | 2026-11-28 | El usuario aprueba D4: `/api/analytics/**` exige `analytics:read` solo para `ADMIN`. Se registra como A-10; D4 pasa a estado resuelta. Sin cambios de código. |
 | 2026-11-28 | El usuario aprueba D5: todas las métricas usan carritos completados como aproximación, ingresos por mes/año y categorías por unidades, conservando las claves JSON. Se registra como A-11; D5 pasa a estado resuelta. D6 sigue pendiente. Sin cambios de código. |
+| 2026-11-28 | El usuario aprueba D1 y D2: conservar la sobrescritura de cantidad y mantener el pago simulado. Se registran como A-12 y A-13. T-11 queda desbloqueada sin cambios de reglas de negocio. |
+| 2026-11-28 | Se crea D10 para el constraint de carrito activo único y se acuerda dejarlo fuera de T-11. Sigue pendiente; no se modifica código ni esquema. |
