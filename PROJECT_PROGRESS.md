@@ -11,18 +11,18 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 1 — Base reproducible |
-| Estado de la fase actual | En curso (1/3 tareas) |
-| Progreso global | 4/17 tareas completadas |
-| Ejecución en esta sesión | D8 resuelta y documentada como A-07 en `docs/d8-admin-registration-policy`; sin cambios de código |
+| Estado de la fase actual | En curso (2/3 tareas) |
+| Progreso global | 5/17 tareas completadas |
+| Ejecución en esta sesión | T-05 completada, commiteada y fusionada en `main` desde `feature/t05-seed-roles-permisos`; sin push |
 
-T-01, T-02, T-03 y T-04 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01, T-02, T-03, T-04 y T-05 quedaron completadas. El resto de las 17 tareas aprobadas siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno para T-04; quedó verificada en verde, commiteada y fusionada en `main`. D3 y D8 quedaron resueltas como A-06 y A-07; T-05 está desbloqueada y T-06 depende de T-05.
-- No hay servidor MySQL accesible en este entorno. `V1` se validó con H2 y `ddl-auto=validate`, pero no contra una copia de MySQL real; la limitación queda registrada en el historial de T-04.
+- Ninguno para T-05; quedó verificada en verde, commiteada y fusionada en `main`. T-06 está desbloqueada: su dependencia (T-05) ya está completada.
+- No hay servidor MySQL accesible en este entorno. `V1` y `V2` se validaron con H2 y `ddl-auto=validate`, pero no contra una copia de MySQL real; la limitación queda registrada en los historiales de T-04 y T-05.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -52,7 +52,7 @@ D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazand
 | T-02 | 0 | P1 | Completada | Ninguno |
 | T-03 | 0 | P1 | Completada | Ninguno |
 | T-04 | 1 | P0 | Completada | Limitación de MySQL registrada |
-| T-05 | 1 | P0 | Pendiente | Ninguno; D3 y D8 resueltas (A-06/A-07) |
+| T-05 | 1 | P0 | Completada | Validada con H2; sin MySQL real |
 | T-06 | 1 | P1 | Pendiente | Ninguno |
 | T-07 | 2 | P0 | Pendiente | Ninguno |
 | T-08 | 2 | P1 | Pendiente | Ninguno |
@@ -75,19 +75,19 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | Fase | Nombre | Pendientes | En curso | Completadas |
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
-| 1 | Base reproducible | 2 | 0 | 1 |
+| 1 | Base reproducible | 1 | 0 | 2 |
 | 2 | Correcciones | 6 | 0 | 0 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **13** | **0** | **4** |
+| **Total** |  | **12** | **0** | **5** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Ejecutar **T-05 — Seed esencial de roles y permisos** con la matriz aprobada en A-06 y el bloqueo de `ADMIN` confirmado en A-07. T-06 depende de T-05. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
+Ejecutar **T-06 — Tests de integración de BD y analítica** sobre H2, con el seed de T-05 ya aplicado. No avanzar a correcciones funcionales (T-07..T-12) antes de cerrar la base reproducible salvo autorización explícita de cambio de orden.
 
 ## Registro de ejecución
 
@@ -137,6 +137,17 @@ Ejecutar **T-05 — Seed esencial de roles y permisos** con la matriz aprobada e
 - **Commits:** `3a12dee` — `feat: add Flyway baseline migration` (implementación); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
 - **Pendientes/bloqueos:** no se pudo probar `V1` contra una copia de MySQL porque no hay servidor accesible; Flyway avisa de que H2 2.2.224 es más reciente que la versión soportada por la versión de Flyway gestionada por Spring Boot, sin impedir la migración. D3 y D8 quedaron resueltas posteriormente como A-06 y A-07; T-05 está desbloqueada.
 
+### T-05 — Seed esencial de roles y permisos
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`.
+- **Rama:** `feature/t05-seed-roles-permisos` (creada desde `main`, sin cambios locales previos; `main` local 11 commits por delante de `origin/main`).
+- **Cambios realizados:** creado `V2__seed_essential_data.sql` con los roles `CUSTOMER`/`ADMIN`, los 11 permisos usados en `@PreAuthorize` y la matriz de A-06 (5 asignaciones para `CUSTOMER`, 11 para `ADMIN`). Las inserciones usan `NOT EXISTS` para no duplicar filas en bases baselinadas que ya tuvieran roles o permisos. No se crean usuarios. Añadido `SeedEssentialDataTest` con 5 tests: conteo y aplicaciones de V2, idempotencia al reejecutar el script, ausencia de usuarios `ADMIN`, registro real de `CUSTOMER` con sus authorities y carrito inicial, y persistencia del bloqueo de registro con `ADMIN` aunque el rol exista. README actualizado: ya no afirma que faltan datos esenciales.
+- **Archivos afectados:** `src/main/resources/db/migration/V2__seed_essential_data.sql`, `src/test/java/com/victordev/ferreclickbackend/persistence/SeedEssentialDataTest.java`, `README.md`. Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=SeedEssentialDataTest,FlywayBaselineTest test` (5 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (37 tests), con las ocho variables de entorno eliminadas del proceso. Las verificaciones usan `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 37 tests, 0 fallos, 0 errores, 0 omitidos. El log confirma `Migrating schema "PUBLIC" to version "2 - seed essential data"` y `Successfully applied 2 migrations`, con `ddl-auto=validate` sin diferencias de esquema. Un primer intento falló solo por consultar `flyway_schema_history` sin comillas en H2; se corrigió citando tabla y columnas, como en `FlywayBaselineTest`.
+- **Commits:** `9acf637` — `feat: seed essential roles and permissions` (migración, test y README); este registro de seguimiento se incluye en el commit de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** no se pudo validar `V2` contra MySQL real; solo H2 2.2.224, con el mismo aviso de versión de Flyway registrado en T-04. Sin decisiones nuevas: D3 y D8 están resueltas (A-06/A-07).
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -149,3 +160,4 @@ Ejecutar **T-05 — Seed esencial de roles y permisos** con la matriz aprobada e
 | 2026-11-28 | T-04 completada en `feature/t04-flyway-baseline` (`3a12dee`): Flyway con baseline de esquema, `validate` en prod/test y `FlywayBaselineTest`. `clean verify` con 32 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`. Fase 1: 1/3. Queda registrada la limitación de no haber probado contra MySQL real. |
 | 2026-11-28 | D3 resuelta por el usuario: `CUSTOMER` recibe 5 permisos y `ADMIN` 11. Registrada como A-06 en `PROJECT_DECISIONS.md`; `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` actualizados. Sin cambios de código. |
 | 2026-11-28 | D8 resuelta por el usuario: conservar el bloqueo de `ADMIN` en el registro público. Registrada como A-07; T-05 queda desbloqueada y T-11 mantiene la política heredada. Sin cambios de código. |
+| 2026-11-28 | T-05 completada en `feature/t05-seed-roles-permisos`: `V2` siembra roles/permisos de forma idempotente y `SeedEssentialDataTest` cubre registro y authorities. `clean verify` con 37 tests en verde y sin secretos. Commits `9acf637` (implementación) y de documentación; fusionada en `main` con `--ff-only`, sin push. Fase 1: 2/3. |
