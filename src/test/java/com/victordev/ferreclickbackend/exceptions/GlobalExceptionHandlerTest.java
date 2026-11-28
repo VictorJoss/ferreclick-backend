@@ -1,0 +1,109 @@
+package com.victordev.ferreclickbackend.exceptions;
+
+import com.victordev.ferreclickbackend.DTOs.api.user.RegistrationBody;
+import com.victordev.ferreclickbackend.DTOs.exception.support.ErrorResponse;
+import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
+import com.victordev.ferreclickbackend.exceptions.product.ProductNotFoundException;
+import com.victordev.ferreclickbackend.exceptions.security.IllegalUserException;
+import com.victordev.ferreclickbackend.exceptions.user.UserAlreadyExistsException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Caracteriza el cuerpo de error común {status, message, timestamp} y los códigos asignados
+ * a las excepciones de dominio más representativas.
+ */
+class GlobalExceptionHandlerTest {
+
+    private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    @Test
+    @DisplayName("Producto no encontrado se traduce a 404 con cuerpo de error")
+    void productNotFoundExceptionMapsToNotFound() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleProductNotExist(new ProductNotFoundException("Producto inexistente"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertErrorBody(response, 404, "Producto inexistente");
+    }
+
+    @Test
+    @DisplayName("Carrito no encontrado se traduce a 404")
+    void cartNotFoundExceptionMapsToNotFound() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleCartNotFound(new CartNotFoundException("Sin carrito"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertErrorBody(response, 404, "Sin carrito");
+    }
+
+    @Test
+    @DisplayName("Usuario duplicado se traduce a 409")
+    void userAlreadyExistsMapsToConflict() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleUserAlreadyExists(new UserAlreadyExistsException("Duplicado"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertErrorBody(response, 409, "Duplicado");
+    }
+
+    @Test
+    @DisplayName("Usuario illegal se traduce a 401")
+    void illegalUserMapsToUnauthorized() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleIllegalUser(new IllegalUserException("No autorizado"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertErrorBody(response, 401, "No autorizado");
+    }
+
+    @Test
+    @DisplayName("La excepción genérica devuelve 500 con mensaje fijo")
+    void genericExceptionMapsToInternalServerError() {
+        ResponseEntity<ErrorResponse> response =
+                handler.handleGenericException(new RuntimeException("secreto interno"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertErrorBody(response, 500, "An unexpected error occurred.");
+    }
+
+    @Test
+    @DisplayName("Los errores de validación se unen en campo: mensaje y devuelven 400")
+    void validationErrorsAreJoinedIntoMessage() throws Exception {
+        BeanPropertyBindingResult bindingResult =
+                new BeanPropertyBindingResult(new RegistrationBody(), "registrationBody");
+        bindingResult.addError(new FieldError("registrationBody", "name", "must not be blank"));
+        bindingResult.addError(new FieldError("registrationBody", "email", "must be a well-formed email address"));
+        MethodParameter parameter = new MethodParameter(
+                ValidationParameterHolder.class.getDeclaredMethod("target", RegistrationBody.class), 0);
+
+        ResponseEntity<ErrorResponse> response = handler.handleValidationExceptions(
+                new MethodArgumentNotValidException(parameter, bindingResult));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertErrorBody(response, 400,
+                "name: must not be blank, email: must be a well-formed email address");
+    }
+
+    private void assertErrorBody(ResponseEntity<ErrorResponse> response, int status, String message) {
+        ErrorResponse body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.getStatus()).isEqualTo(status);
+        assertThat(body.getMessage()).isEqualTo(message);
+        assertThat(body.getTimestamp()).isNotNull();
+    }
+
+    private static class ValidationParameterHolder {
+        @SuppressWarnings("unused")
+        void target(RegistrationBody body) {
+        }
+    }
+}
