@@ -1,5 +1,7 @@
 package com.victordev.ferreclickbackend.web.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.victordev.ferreclickbackend.DTOs.exception.support.ErrorResponse;
 import com.victordev.ferreclickbackend.service.JwtService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -8,7 +10,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -17,6 +21,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Filtro que maneja la autenticación con JWT.
@@ -36,7 +41,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final UserDetailsService userDetailsService;
 
     /**
-     * Verifica si el token JWT es válido y autentica al usuario.
+     * Serializador del cuerpo de error.
+     */
+    private final ObjectMapper objectMapper;
+
+    /**
+     * Verifica si el token JWT es válido y autentica al usuario. Un fallo de autenticación,
+     * como un usuario eliminado, responde 401 con el cuerpo de error común y detiene la cadena.
      * @param request Petición HTTP.
      * @param response Respuesta HTTP.
      * @param filterChain Cadena de filtros.
@@ -72,11 +83,30 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
+        } catch (AuthenticationException e) {
+            logger.error("JWT authentication failed: " + e.getMessage());
+            writeUnauthorizedResponse(response, e.getMessage());
+            return;
         } catch (JwtException e) {
             logger.error("JWT token validation failed: " + e.getMessage());
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * Escribe el error 401 directamente en la respuesta, fuera del alcance de @RestControllerAdvice.
+     *
+     * @param response Respuesta HTTP.
+     * @param message Mensaje del fallo de autenticación.
+     * @throws IOException si no puede escribirse el cuerpo.
+     */
+    private void writeUnauthorizedResponse(HttpServletResponse response, String message) throws IOException {
+        ErrorResponse error = new ErrorResponse(HttpServletResponse.SC_UNAUTHORIZED, message);
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(response.getOutputStream(), error);
     }
 
     /**
