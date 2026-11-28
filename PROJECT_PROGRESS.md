@@ -11,17 +11,17 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 2 — Correcciones |
-| Estado de la fase actual | En curso (2/6 tareas completadas) |
-| Progreso global | 8/17 tareas completadas |
-| Ejecución en esta sesión | D9 resuelta como A-09 (logout sin revocación); solo documentación, sin cambios de código |
+| Estado de la fase actual | En curso (3/6 tareas completadas) |
+| Progreso global | 9/17 tareas completadas |
+| Ejecución en esta sesión | T-09 completada: logout sin `HttpSecurity`, contexto local limpiado y test de reutilización del JWT; `clean verify` con 51 tests en verde |
 
-T-01 a T-08 quedan completadas. T-09..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-09 quedan completadas. T-10..T-17 siguen **Pendientes**. T-18 y T-19 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno por dependencias para T-09 ni T-12: D9 quedó resuelta como A-09 y T-09 está desbloqueada, aunque no se ha iniciado. T-12 sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 quedó completada, verificada en verde, commiteada y fusionada en `main` desde `fix/t08-jwt-filter-errors`, sin push.
+- Ninguno por dependencias para T-12: sigue requiriendo confirmar el criterio de borrado de la fila `Image`. T-08 y T-09 quedaron completadas, verificadas, commiteadas y fusionadas en `main` desde sus ramas `fix/*`, sin push.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
 - `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
@@ -30,7 +30,7 @@ T-01 a T-08 quedan completadas. T-09..T-17 siguen **Pendientes**. T-18 y T-19 so
 
 | Decisión | Tareas afectadas | Efecto |
 |---|---|---|
-| D9 — Logout con o sin revocación | T-09 | Resuelta como A-09: sin revocación; T-09 queda desbloqueada |
+| D9 — Logout con o sin revocación | T-09 | Resuelta como A-09; T-09 completada sin revocación |
 | D1 — Cantidad: sobrescribir o acumular | T-11 | Define si se conserva o cambia el comportamiento del commit `2e187bc` |
 | D2 — Pago simulado o real | T-11 | Define si se mantiene el cierre de carrito actual |
 | D4 — Visibilidad de analítica | T-10 | Define si los endpoints siguen siendo `permitAll()` |
@@ -44,7 +44,7 @@ D3 quedó resuelta el 2026-11-28 como A-06: `CUSTOMER` tiene 5 permisos y `ADMIN
 
 D8 quedó resuelta el 2026-11-28 como A-07: el registro público sigue rechazando `ADMIN`; el rol se siembra pero no se autoasigna. T-05 y T-11 conservan la política heredada.
 
-D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT, que sigue vigente hasta expirar; no se añade token store. T-09 queda desbloqueada pero no iniciada. Sin cambios de código en este registro.
+D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT, que sigue vigente hasta expirar; no se añade token store. T-09 se ejecutó después conforme a esa decisión.
 
 ## Tabla de tareas
 
@@ -58,7 +58,7 @@ D9 quedó resuelta el 2026-11-28 como A-09: `/api/auth/logout` no revoca el JWT,
 | T-06 | 1 | P1 | Completada | Limitación de H2 registrada |
 | T-07 | 2 | P0 | Completada | Sin MySQL; revalidación en T-15 |
 | T-08 | 2 | P1 | Completada | Sin push |
-| T-09 | 2 | P1 | Pendiente | D9 resuelta (A-09); sin ejecutar |
+| T-09 | 2 | P1 | Completada | Sin push |
 | T-10 | 2 | P1 | Pendiente | D4, D5 |
 | T-11 | 2 | P1 | Pendiente | D1, D2; D8 resuelta (A-07) |
 | T-12 | 2 | P2 | Pendiente | Ninguno |
@@ -78,18 +78,18 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 |---:|---|---:|---:|---:|
 | 0 | Fundamentos | 0 | 0 | 3 |
 | 1 | Base reproducible | 0 | 0 | 3 |
-| 2 | Correcciones | 3 | 0 | 2 |
+| 2 | Correcciones | 2 | 0 | 3 |
 | 3 | API | 1 | 0 | 0 |
 | 4 | Portabilidad | 2 | 0 | 0 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **8** | **0** | **8** |
+| **Total** |  | **7** | **0** | **9** |
 
 T-18 y T-19 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Cuando se autorice su inicio, ejecutar **T-09 — Comportamiento real de logout**: quitar el `HttpSecurity` inútil, documentar la no revocación según A-09 y añadir el test de reutilización del JWT. Ya no está bloqueada. T-10 y T-11 siguen condicionadas por D4/D5 y D1/D2; T-12 continúa pendiente de confirmar el criterio de la fila `Image`.
+Para continuar la fase 2 hace falta resolver D4/D5 (desbloquea T-10) o D1/D2 (desbloquea T-11). T-12 depende además de confirmar el criterio de borrado de la fila `Image`. Si se prefiere avanzar sin decisiones nuevas, **T-14 — Dockerfile multi-stage** está desbloqueada.
 
 ## Registro de ejecución
 
@@ -181,7 +181,18 @@ Cuando se autorice su inicio, ejecutar **T-09 — Comportamiento real de logout*
 - **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=JwtAuthenticationFilterTest test` (4 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (49 tests), con las ocho variables externas eliminadas del proceso. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
 - **Resultados:** BUILD SUCCESS en ambos; `clean verify`: 49 tests, 0 fallos, 0 errores, 0 omitidos. El test nuevo cubre usuario eliminado (401 JSON y cadena detenida), `JwtException` heredado, token ausente y token válido. `contextLoads` confirma que el filtro se construye con el `ObjectMapper` del contexto sin fallos de wiring. El aviso de `PageImpl` sigue siendo el ya registrado en T-03/T-19.
 - **Commits:** `9c39cd4` — `fix: return 401 JSON for JWT authentication failures` (implementación y test); este registro de documentación. El usuario aprobó posteriormente el commit y la fusión en `main`, ejecutada con `--ff-only`. No se hizo push.
-- **Pendientes/bloqueos:** ninguno para T-09 ni T-12. D9 quedó resuelta como A-09, por lo que T-09 está desbloqueada; T-10 y T-11 continúan condicionadas por D4/D5 y D1/D2.
+- **Pendientes/bloqueos al cierre de T-08:** ninguno para T-09 ni T-12. D9 quedó resuelta como A-09, por lo que T-09 estaba desbloqueada; T-10 y T-11 continuaban condicionadas por D4/D5 y D1/D2.
+
+### T-09 — Comportamiento real de logout
+
+- **Estado:** completada, verificada, commiteada y fusionada en `main`; sin push.
+- **Rama:** `fix/t09-logout-real-behavior` (creada desde `main` en `9179eba`).
+- **Cambios realizados:** `AuthServiceImpl` ya no inyecta `HttpSecurity`; `logout()` limpia el `SecurityContextHolder` y no revoca el JWT, conforme a A-09. Se conservan el endpoint `POST /api/auth/logout`, su cuerpo vacío y el resto del servicio. `AuthServiceImplTest` usa el constructor de cuatro argumentos y añade un test del contexto local. Nuevo `LogoutJwtReuseTest` cubre registro→login→logout→reutilización del JWT contra `GET /api/user/{userId}` con el perfil `test`. README: el comportamiento preservado ya no menciona el `HttpSecurity` inyectado.
+- **Archivos afectados:** `src/main/java/com/victordev/ferreclickbackend/service/impl/AuthServiceImpl.java`, `src/test/java/com/victordev/ferreclickbackend/service/impl/AuthServiceImplTest.java`, `src/test/java/com/victordev/ferreclickbackend/web/controller/LogoutJwtReuseTest.java` (nuevo), `README.md`. Documentación de proceso: `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... bash ./mvnw -B -ntp -Dtest=AuthServiceImplTest,LogoutJwtReuseTest test` (4 tests) y `env -u ... bash ./mvnw -B -ntp clean verify` (51 tests), con las ocho variables externas eliminadas del entorno. Se usa `bash ./mvnw` por el modo `100644` de `mvnw` (T-18 pendiente).
+- **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 51 tests, 0 fallos, 0 errores, 0 omitidos. El test de integración confirma que el JWT emitido sigue autorizando una petición protegida después del logout; el test unitario confirma que el contexto local queda limpio. Sin regresiones en los tests de caracterización ni en el filtro JWT. Persisten los avisos ya conocidos de Flyway/H2 y de serialización de `PageImpl`.
+- **Commits:** `5964054` — `fix: make logout clear local context without revoking JWT` (implementación, tests y README); este registro de documentación. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** ninguno derivado de esta tarea. Sin cambios de contrato ni decisiones nuevas.
 
 ## Historial de actualizaciones
 
@@ -200,4 +211,5 @@ Cuando se autorice su inicio, ejecutar **T-09 — Comportamiento real de logout*
 | 2026-11-28 | D7 resuelta por el usuario como A-08: `/api/contar-lineas*` queda limitado a `dev`/`metrics`; el cliente web se ajustará después fuera de este repositorio. Sin cambios de código en este registro. |
 | 2026-11-28 | T-07 completada en `feature/t07-prod-arrancable` (`ce519bd`): driver JDBC estándar, `CLOUDINARY_FOLDER` en `prod`, `.env` ignorado y `FileController` condicionado por perfil. `clean verify` con 45 tests en verde y sin secretos. Commits de implementación y documentación; fusionada en `main` con `--ff-only`, sin push. Fase 2: 1/6. |
 | 2026-11-28 | T-08 completada en `fix/t08-jwt-filter-errors` (`9c39cd4`): `AuthenticationException` responde 401 JSON fuera del advice y se mantiene el comportamiento anterior para `JwtException` y token ausente. `clean verify` con 49 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 2/6. |
-| 2026-11-28 | D9 resuelta por el usuario como A-09: logout sin revocación, sin token store; T-09 queda desbloqueada pero no iniciada. Solo documentación, sin cambios de código. |
+| 2026-11-28 | D9 resuelta por el usuario como A-09: logout sin revocación, sin token store; T-09 quedó desbloqueada. Solo documentación, sin cambios de código. |
+| 2026-11-28 | T-09 completada en `fix/t09-logout-real-behavior` (`5964054`): logout sin `HttpSecurity`, limpieza del contexto local y test de reutilización del JWT. `clean verify` con 51 tests en verde y sin secretos. Commiteada y fusionada en `main` con `--ff-only`, sin push. Fase 2: 3/6. |
