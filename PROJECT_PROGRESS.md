@@ -13,9 +13,9 @@
 | Fase actual | Fase 6 — Cierre |
 | Estado de la fase actual | Pendiente (0/1 tareas completadas) |
 | Progreso global | 16/17 tareas completadas |
-| Ejecución en esta sesión | T-22 implementada y verificada en `fix/t22-carrito-activo-unico`: `V4` con columna generada e índice único, limpieza de duplicados sin borrar items, `409` controlado y 7 tests nuevos. Commiteada como `d49c650` y fusionada en `main` con `--ff-only`; sin push |
+| Ejecución en esta sesión | T-21 implementada y verificada en `fix/t21-rutas-inexistentes-404`: handler específico de rutas no registradas en `GlobalExceptionHandler`, tests MVC con perfiles `test`, `dev` y `prod` y README actualizado |
 
-T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22 quedó completada y verificada en esta sesión; siguen pendientes T-21 → T-19 → T-20, en ese orden.
+T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22 quedó completada en una sesión anterior y T-21 quedó completada y verificada en esta; siguen pendientes T-19 → T-20, en ese orden.
 
 ## Bloqueos
 
@@ -24,10 +24,10 @@ T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuari
 - Ninguno derivado de T-14 ni T-15: T-14 (`9208454`) y T-15 (`2f8b657`) quedaron fusionadas en `main` y publicadas con el push a `5b8d850`. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
 - T-16 quedó verificada con el trigger `push` a `main` (run `46223950545`, `success`). Queda como limitación documentada que el trigger `pull_request` no se ejecutó: el usuario optó por no abrir PR de prueba. Esto no bloquea T-17.
 - Hallazgo documental para T-17: `README.md` todavía afirma en la sección de comandos que `mvnw` tiene modo `100644`, pero T-18 dejó `100755` en el índice. No se corrigió en T-16 para no mezclar objetivos; T-17 debe alinear esa frase con el código ejecutable.
-- No quedan decisiones pendientes: D10 se resolvió el 2026-11-29 como A-20 y su ejecución, T-22, quedó completada en esta sesión. T-19, T-20 y T-21 siguen aprobadas y pendientes; no bloquean el estado actual del repositorio.
+- No quedan decisiones pendientes: D10 se resolvió el 2026-11-29 como A-20 y su ejecución, T-22, quedó completada en una sesión anterior. T-21 también quedó completada en esta sesión; T-19 y T-20 siguen aprobadas y pendientes, sin bloquear el estado actual del repositorio.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - La limitación de MySQL quedó resuelta para el arranque `prod`: T-15 levantó MySQL 8 con Compose y verificó `V1`–`V3`, seed, registro y lectura con JWT. No se probó contra una instancia MySQL externa al host ni contra la BD `db_hyt3` del perfil `dev`.
-- Hallazgo de T-15 (aprobado como T-21): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devuelven `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` captura `Exception` de forma genérica. T-21 mapeará la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exige aprobación para cambiar contratos de v1, concedida el 2026-11-29.
+- Hallazgo de T-15 (resuelto en T-21): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devolvían `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` capturaba `Exception` de forma genérica. T-21 mapea la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exigía aprobación para cambiar contratos de v1, concedida el 2026-11-29.
 - El problema del modo `100644` de `mvnw` quedó resuelto en T-18: el índice registra `100755`, `./mvnw -v` funciona directamente y el cambio quedó commiteado como `4b4402e` con fusión autorizada en `main`. Las verificaciones anteriores usaron `bash ./mvnw` porque entonces el permiso aún no estaba aplicado; T-18 ya no bloquea T-16 ni la verificación final de T-17.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -96,7 +96,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-18 | 0 | P1 | Completada | Commit `4b4402e`; fusión autorizada en `main`; desbloquea T-16 y la verificación final de T-17 |
 | T-19 | 3 | P2 | Aprobada (pendiente de ejecución) | Aprobada el 2026-11-29; JSON de v1 idéntico byte a byte |
 | T-20 | 3+ | P2 | Aprobada (pendiente de ejecución) | Contrato V2 aprobado el 2026-11-29; después de T-19, T-21 y T-22 |
-| T-21 | 3+ | P2 | Aprobada (pendiente de ejecución) | Hallazgo de T-15; excepción autorizada a A-17 el 2026-11-29 |
+| T-21 | 3+ | P2 | Completada | Hallazgo de T-15 resuelto; excepción autorizada a A-17 el 2026-11-29 |
 | T-22 | 2/3 | P1 | Completada | Commit `d49c650` fusionado en `main`; sin push |
 
 Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
@@ -114,11 +114,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **1** | **0** | **16** |
 
-T-18 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 están aprobadas pero siguen sin contabilizarse. El conteo de fases no cambia porque T-22 no pertenece a las 17 tareas originales.
+T-18, T-21 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19 y T-20 siguen aprobadas y sin contabilizarse. El conteo de fases no cambia porque ninguna de esas tareas pertenece a las 17 originales.
 
 ## Próxima acción sugerida
 
-T-22 quedó completada, commiteada como `d49c650` y fusionada en `main` con `--ff-only`; no hay push autorizado. La siguiente tarea aprobada es **T-21** (`404` para rutas inexistentes), seguida de **T-19 → T-20**. T-17 sigue pendiente y diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes.
+T-21 quedó completada y verificada en la rama `fix/t21-rutas-inexistentes-404`. La siguiente tarea aprobada es **T-19** (serialización estable de páginas en v1), seguida de **T-20** (contrato V2). T-17 sigue pendiente y diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes; T-22 sigue fusionada en `main` sin push.
 
 ## Registro de ejecución
 
@@ -345,6 +345,18 @@ T-22 quedó completada, commiteada como `d49c650` y fusionada en `main` con `--f
 - **Verificaciones:** `git status --short --branch` y `git rev-parse HEAD origin/main` antes de crear la rama; working tree limpio y ambos en `0628b37`. `git diff --check` al cierre. No se ejecutó `clean verify` porque no hay cambios de código ni de configuración.
 - **Pendientes/bloqueos:** commit `2091fba` en `main`, sin push autorizado. T-17 sigue pendiente y fuera de alcance por indicación del usuario. A-02 rige salvo las excepciones autorizadas en A-20 (409) y T-21 (404); A-17 sigue conservando el resto de contratos de v1.
 
+### T-21 — Respuesta 404 para rutas inexistentes
+
+- **Estado:** completada y verificada.
+- **Rama:** `fix/t21-rutas-inexistentes-404` (creada desde `main` en `76e0d1c`, con el working tree limpio).
+- **Cambios realizados:** `GlobalExceptionHandler` añade un handler específico para `NoResourceFoundException` y `NoHandlerFoundException` que devuelve `404` con `{status,message,timestamp}` y el mensaje fijo `No handler found for the requested path`. No se modificaron los handlers de dominio, los `@PreAuthorize`, CORS ni las respuestas de éxito de v1. README documenta la excepción autorizada y el `404` de `/api/contar-lineas*` en `prod`.
+- **Archivos afectados:** `GlobalExceptionHandler.java`; nuevos `NotFoundRouteTest`, `DevNotFoundRouteTest` y `ProdNotFoundRouteTest` bajo `web/controller`; `README.md`. Documentación de proceso: `PROJECT_PROGRESS.md`. Sin cambios en `PROJECT_PLAN.md` ni `PROJECT_DECISIONS.md` porque la tarea y su excepción a A-17 ya estaban aprobadas.
+- **Tests ejecutados:** `env -u ... ./mvnw -B -ntp -Dtest=NotFoundRouteTest,ProdNotFoundRouteTest test` antes del cambio (4 fallos por `500`, comportamiento heredado confirmado); después, `-Dtest=NotFoundRouteTest,DevNotFoundRouteTest,ProdNotFoundRouteTest,GlobalExceptionHandlerTest test` (15 tests) y `env -u ... ./mvnw -B -ntp clean verify` sin las ocho variables externas (96 tests). Los tests MVC usan perfiles `test`, `dev` y `prod`; en `prod` se define un valor dummy de `CORS_ALLOWED_ORIGINS`.
+- **Resultados:** `clean verify` BUILD SUCCESS con 96 tests, 0 fallos, 0 errores y 0 omitidos. Los cinco tests nuevos cubren ruta inexistente en los tres perfiles, `/api/contar-lineas` en `prod` y la conservación del `404` de una excepción de dominio a través del advice. No hay regresiones en caracterización, analítica, seed, CORS ni contexto. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
+- **Hallazgo de implementación:** en Spring Boot 3.3.5 una ruta sin handler es atendida por el resource handler de `/**` y lanza `NoResourceFoundException`, que el `@ExceptionHandler(Exception.class)` convertía en `500`. El nuevo handler cubre también `NoHandlerFoundException` para la configuración alternativa sin recursos estáticos; no requirió cambiar propiedades MVC ni añadir dependencias. No genera tarea nueva.
+- **Rama utilizada:** `fix/t21-rutas-inexistentes-404`.
+- **Pendientes/bloqueos:** ninguno funcional. No se hizo push. La siguiente tarea aprobada es T-19.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -383,3 +395,4 @@ T-22 quedó completada, commiteada como `d49c650` y fusionada en `main` con `--f
 | 2026-11-29 | El usuario aprueba D10: se aplica el constraint de carrito activo único con `V4`, columna generada e índice único; duplicados se limpian conservando el más antiguo sin borrar items; segundo carrito activo devuelve `409` controlado. Se registra como A-20, sin código. |
 | 2026-11-29 | El usuario aprueba T-19 (DTO propio byte a byte en v1), T-20 (V2 con `/api/v2`, envelope `data`, `id`, `PagedModel` y todas las rutas de negocio) y T-21 (`404` para rutas inexistentes). Se crea T-22 para ejecutar A-20 y se acuerda el orden T-22 → T-21 → T-19 → T-20. Solo documentación en `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin commit ni push. |
 | 2026-11-29 | T-22 completada en `fix/t22-carrito-activo-unico`: `V4` con columna generada e índice único, limpieza de duplicados sin borrar items y `409` controlado. `clean verify` con 91 tests en verde y validación adicional en MySQL 8 con arranque `prod` sobre base limpia. Commit `d49c650` fusionado en `main` con `--ff-only`; sin push. Siguiente tarea T-21. |
+| 2026-11-29 | T-21 completada en `fix/t21-rutas-inexistentes-404`: handler de rutas no registradas en `GlobalExceptionHandler`, tests MVC con perfiles `test`, `dev` y `prod` y README actualizado. `clean verify` con 96 tests en verde y sin secretos; sin push. Siguiente tarea T-19. |

@@ -23,6 +23,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -227,6 +229,20 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.toList());
 
         return buildErrorResponse(HttpStatus.BAD_REQUEST, String.join(", ", errors));
+    }
+
+// ROUTING EXCEPTIONS
+
+    /**
+     * Traduce las rutas no registradas a 404 antes de que las capture el handler genérico.
+     * Spring puede lanzar {@link NoResourceFoundException} o {@link NoHandlerFoundException}
+     * según la configuración de recursos estáticos.
+     *
+     * @return respuesta 404 con el cuerpo de error común.
+     */
+    @ExceptionHandler({NoResourceFoundException.class, NoHandlerFoundException.class})
+    public ResponseEntity<ErrorResponse> handleNoHandlerFound() {
+        return buildErrorResponse(HttpStatus.NOT_FOUND, "No handler found for the requested path");
     }
 
 // GENERIC EXCEPTIONS

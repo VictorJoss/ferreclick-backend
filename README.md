@@ -149,7 +149,7 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es el único campo aditivo autorizado. Según A-17, el resto de contratos de v1 se conserva y la estandarización se haría en una V2 separada.
 - Al borrar un producto o reemplazar su imagen se elimina el objeto de Cloudinary antes de modificar la BD y se borran todas las filas de `image` con la URL exacta anterior (A-14/A-15). Si Cloudinary falla, se conservan producto y fila y se responde `500`; no hay atomicidad distribuida ni outbox. El `publicId` se deriva de URLs canónicas, con transformación, versión o firma; una URL no interpretable falla explícitamente (A-16).
-- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes y OpenAPI las documenta como contrato v1. Como excepción autorizada en v1 (A-20), crear un segundo carrito activo devuelve `409` con ese cuerpo.
+- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes y OpenAPI las documenta como contrato v1. Como excepciones autorizadas en v1 (A-20 y T-21), crear un segundo carrito activo devuelve `409` y una ruta no registrada devuelve `404` con ese cuerpo, en todos los perfiles. En `prod`, `/api/contar-lineas*` no está registrado (A-08) y por tanto responde `404`, no `500`.
 
 ## Comportamientos a preservar
 
