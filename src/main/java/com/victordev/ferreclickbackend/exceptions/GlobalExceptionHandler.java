@@ -1,6 +1,7 @@
 package com.victordev.ferreclickbackend.exceptions;
 
 import com.victordev.ferreclickbackend.exceptions.Analytics.*;
+import com.victordev.ferreclickbackend.exceptions.cart.ActiveCartConflictException;
 import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.cart.PaymentProcessingException;
 import com.victordev.ferreclickbackend.exceptions.cloudinary.CloudinaryException;
@@ -107,6 +108,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CartNotFoundException.class)
     public ResponseEntity<ErrorResponse> handleCartNotFound(CartNotFoundException ex) {
         return buildErrorResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(ActiveCartConflictException.class)
+    public ResponseEntity<ErrorResponse> handleActiveCartConflict(ActiveCartConflictException ex) {
+        return buildErrorResponse(HttpStatus.CONFLICT, ex.getMessage());
     }
 
 // USER EXCEPTIONS

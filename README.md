@@ -47,7 +47,7 @@ En Linux/macOS usa `./mvnw`; en Windows, `mvnw.cmd`. En este checkout `mvnw` tie
 
 ### Perfil `dev`
 
-La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1, no reaplica el esquema y siembra roles y permisos de forma idempotente.
+La base de datos es local y está fijada en `application-dev.properties`: `jdbc:mysql://localhost:3306/db_hyt3`, usuario `root`, contraseña `root`. Flyway aplica `V1__baseline.sql`, `V2__seed_essential_data.sql`, `V3__seed_analytics_read_permission.sql` y `V4__single_active_cart_per_user.sql` en bases vacías; durante la transición `spring.jpa.hibernate.ddl-auto=update` solo ajusta diferencias. En bases existentes Flyway registra un baseline en la versión 1, no reaplica el esquema y siembra roles y permisos de forma idempotente.
 
 Variables de entorno obligatorias, sin valores por defecto:
 
@@ -84,13 +84,13 @@ También requiere `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API
 
 Los endpoints `/api/contar-lineas*` solo se registran en los perfiles `dev` y `metrics` (decisión A-08); por tanto, `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH` no son necesarios en `prod`. Si se activa `metrics`, esas dos rutas deben proporcionarse externamente porque no existe `application-metrics.properties`. El cliente web que los consumía debe ajustarse fuera de este repositorio.
 
-El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2`, `V3` o la base existente y las entidades impide el arranque.
+El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2`, `V3`, `V4` o la base existente y las entidades impide el arranque.
 
 Para ejecutar en local, exporta las variables en la shell o configúralas en el IDE. El archivo `.env` está ignorado por Git y no se carga automáticamente con `./mvnw`; en Compose se inyecta mediante `env_file`.
 
 ### Docker Compose (desarrollo local)
 
-Copia la plantilla y arranca la pila. La aplicación usa el perfil `prod` y se conecta al servicio `db`; Flyway aplica `V1`, `V2` y `V3` en una base vacía:
+Copia la plantilla y arranca la pila. La aplicación usa el perfil `prod` y se conecta al servicio `db`; Flyway aplica `V1`, `V2`, `V3` y `V4` en una base vacía:
 
 ```bash
 cp .env.example .env
@@ -104,7 +104,7 @@ Los valores de `.env.example` son dummy: permiten registrar usuarios y hacer log
 
 ### Perfil `test`
 
-Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql`, `ddl-auto=validate`, valores dummy para Cloudinary, rutas y JWT, y `app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:4200}`. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql`, `V3__seed_analytics_read_permission.sql` y `V4__single_active_cart_per_user.sql`, `ddl-auto=validate`, valores dummy para Cloudinary, rutas y JWT, y `app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:4200}`. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
 
 ## Arquitectura
 
@@ -143,13 +143,13 @@ La creación y actualización de productos usan `multipart/form-data` con un cam
 
 ## Estado conocido y limitaciones
 
-- El esquema se crea con la migración `V1__baseline.sql` de Flyway. `dev` mantiene `ddl-auto=update` durante la transición; `prod` y `test` usan `validate`. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica `V1`.
+- El esquema se crea con la migración `V1__baseline.sql` de Flyway. `dev` mantiene `ddl-auto=update` durante la transición; `prod` y `test` usan `validate`. En bases existentes Flyway registra un baseline en la versión 1 y no reaplica `V1`. `V4__single_active_cart_per_user.sql` impide un segundo carrito activo por usuario; al aplicarla se cierran los duplicados conservando el más antiguo y sin borrar `cart_item` (A-20).
 - Los roles `CUSTOMER` y `ADMIN` y los 12 permisos usados en `@PreAuthorize` se siembran con `V2__seed_essential_data.sql` y `V3__seed_analytics_read_permission.sql` según las decisiones A-06 y A-10. `CUSTOMER` recibe 5 permisos y `ADMIN` 12; `analytics:read` solo se asigna a `ADMIN`. No se crean usuarios y el registro público sigue rechazando `ADMIN`.
 - Los tests incluyen `FerreclickBackendApplicationTests.contextLoads`, pruebas de caracterización, `FlywayBaselineTest` y `SeedEssentialDataTest`; usan el perfil `test` con H2 y no dependen de MySQL ni de variables de entorno.
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es el único campo aditivo autorizado. Según A-17, el resto de contratos de v1 se conserva y la estandarización se haría en una V2 separada.
 - Al borrar un producto o reemplazar su imagen se elimina el objeto de Cloudinary antes de modificar la BD y se borran todas las filas de `image` con la URL exacta anterior (A-14/A-15). Si Cloudinary falla, se conservan producto y fila y se responde `500`; no hay atomicidad distribuida ni outbox. El `publicId` se deriva de URLs canónicas, con transformación, versión o firma; una URL no interpretable falla explícitamente (A-16).
-- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes y OpenAPI las documenta como contrato v1.
+- Los errores usan `{status, message, timestamp}`; las respuestas de éxito no son uniformes y OpenAPI las documenta como contrato v1. Como excepción autorizada en v1 (A-20), crear un segundo carrito activo devuelve `409` con ese cuerpo.
 
 ## Comportamientos a preservar
 

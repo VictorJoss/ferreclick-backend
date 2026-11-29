@@ -2,6 +2,7 @@ package com.victordev.ferreclickbackend.exceptions;
 
 import com.victordev.ferreclickbackend.DTOs.api.user.RegistrationBody;
 import com.victordev.ferreclickbackend.DTOs.exception.support.ErrorResponse;
+import com.victordev.ferreclickbackend.exceptions.cart.ActiveCartConflictException;
 import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.product.ProductNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.security.IllegalUserException;
@@ -62,6 +63,16 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertErrorBody(response, 409, "Duplicado");
+    }
+
+    @Test
+    @DisplayName("Un segundo carrito activo se traduce a 409 con el cuerpo estándar")
+    void activeCartConflictMapsToConflict() {
+        ResponseEntity<ErrorResponse> response = handler.handleActiveCartConflict(
+                new ActiveCartConflictException("User already has an active cart."));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertErrorBody(response, 409, "User already has an active cart.");
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.victordev.ferreclickbackend.service.impl;
 import com.victordev.ferreclickbackend.DTOs.api.cart.AddToCartRequest;
 import com.victordev.ferreclickbackend.DTOs.api.cart.AddedToCartResponse;
 import com.victordev.ferreclickbackend.DTOs.api.cart.CartResponse;
+import com.victordev.ferreclickbackend.exceptions.cart.ActiveCartConflictException;
 import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.cart.PaymentProcessingException;
 import com.victordev.ferreclickbackend.exceptions.product.ProductNotFoundException;
@@ -16,6 +17,7 @@ import com.victordev.ferreclickbackend.service.IAuthService;
 import com.victordev.ferreclickbackend.service.ICartService;
 import com.victordev.ferreclickbackend.service.IEntityFinderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -149,7 +151,11 @@ public class CartServiceImpl implements ICartService {
         cart.setCreatedDate(LocalDateTime.now());
         cart.setCompleted(false);
 
-        return cartRepository.save(cart);
+        try {
+            return cartRepository.save(cart);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ActiveCartConflictException("User already has an active cart.");
+        }
     }
 
     /**
@@ -170,8 +176,13 @@ public class CartServiceImpl implements ICartService {
 
         try {
             cart.setCompleted(true);
+            // El índice único exige que el carrito anterior deje de estar activo en BD
+            // antes de insertar el nuevo dentro de la misma transacción.
+            cartRepository.saveAndFlush(cart);
             Cart newCart = createCart(user);
             user.getCarts().add(newCart);
+        } catch (ActiveCartConflictException e) {
+            throw e;
         } catch (Exception e) {
             throw new PaymentProcessingException("Error occurred while processing the payment.", e);
         }

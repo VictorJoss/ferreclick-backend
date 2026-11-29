@@ -151,17 +151,19 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; debe ejecutarse antes de T-20. Orden aprobado: T-22 → T-21 → T-19 → T-20.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; restan T-21 → T-19 → T-20.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
-T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 quedó resuelta el 2026-11-29 como A-20; su ejecución es T-22, aprobada y pendiente. T-19, T-20 y T-21 también quedaron aprobadas el 2026-11-29; ninguna se cuenta en el total de 17 tareas del plan original.
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 quedó resuelta el 2026-11-29 como A-20; su ejecución, T-22, quedó completada el 2026-11-29. T-19, T-20 y T-21 también quedaron aprobadas el 2026-11-29; ninguna se cuenta en el total de 17 tareas del plan original.
 
 Hallazgo de T-02: `mvnw` estaba versionado con modo `100644`, por lo que `./mvnw` fallaba con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. T-18 fue propuesta como prerrequisito de T-16, aprobada por el usuario y ejecutada el 2026-11-28 en `chore/t18-mvnw-executable` (`4b4402e`): el modo en el índice pasó a `100755`. No modifica el total de 17 tareas aprobadas.
 
 Hallazgo de T-03 (aprobada como T-19): `ProductController.getAllProducts` y `getProductsByCategory` serializan `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, la estabilización en v1 solo es aceptable si el JSON resultante es idéntico byte a byte; el formato nuevo se hará en la V2 de T-20. No modifica el total de 17 tareas aprobadas.
 
 Hallazgo de T-15 (aprobado como T-21): una ruta inexistente devuelve `500` con el cuerpo genérico porque `GlobalExceptionHandler` captura `Exception` de forma global. T-21 mapea la excepción de “sin handler” a `404` sin tocar los handlers de dominio; es una excepción autorizada a A-17. No modifica el total de 17 tareas aprobadas.
+
+Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas generadas. La migración `V4` omite `STORED`/`VIRTUAL`, sintaxis aceptada por H2 y por MySQL 8 (donde el valor por defecto es `VIRTUAL`); el índice único sobre la columna funciona en ambos motores. No requiere cambiar A-20 ni añadir tarea.
 
 ## 7. Catálogo de tareas
 
@@ -379,7 +381,7 @@ Hallazgo de T-15 (aprobado como T-21): una ruta inexistente devuelve `500` con e
 
 - **Objetivo:** garantizar en base de datos que cada usuario tenga como máximo un carrito no completado y responder con un error controlado cuando se intente crear otro.
 - **Descripción:** añadir una migración `V4` sin editar `V1`–`V3`, con una columna generada que valga `user_id` cuando `completed = 0` y `NULL` en caso contrario, e índice `UNIQUE` sobre esa columna. La migración conserva el carrito activo más antiguo por usuario, marca los duplicados como `completed=true` y no elimina filas de `cart_item`. `CartServiceImpl` y `GlobalExceptionHandler` convierten la violación en `409` con `{status,message,timestamp}`. `processPaymentCart` marca el carrito anterior como completado antes de crear el nuevo dentro de la misma transacción. No se cambian la sobrescritura de cantidad, el pago simulado ni el bloqueo de `ADMIN`.
-- **Prioridad:** P1. **Fase:** 2/3 (aprobada el 2026-11-29 como ejecución de A-20; no contabilizada en el plan original de 17).
+- **Prioridad:** P1. **Fase:** 2/3 (aprobada y ejecutada el 2026-11-29 como A-20; no contabilizada en el plan original de 17).
 - **Archivos:** nueva migración `V4`, entidad `Cart` solo si hace falta mapear la columna generada con `insertable=false, updatable=false`, `CartServiceImpl`, `GlobalExceptionHandler` y tests de migración, servicio y controlador.
 - **Dependencias:** T-11 como contexto y A-20 como decisión. Debe ejecutarse antes de T-20.
 - **Criterios de aceptación:** el constraint está activo en MySQL 8 y H2; los duplicados quedan limpios sin pérdida de items; un segundo carrito activo devuelve `409` controlado; el resto de contratos de v1 se conserva salvo la excepción autorizada por A-20.

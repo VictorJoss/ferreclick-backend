@@ -2,7 +2,9 @@ package com.victordev.ferreclickbackend.service.impl;
 
 import com.victordev.ferreclickbackend.DTOs.api.cart.AddToCartRequest;
 import com.victordev.ferreclickbackend.DTOs.api.cart.AddedToCartResponse;
+import com.victordev.ferreclickbackend.exceptions.cart.ActiveCartConflictException;
 import com.victordev.ferreclickbackend.exceptions.cart.CartNotFoundException;
+import com.victordev.ferreclickbackend.exceptions.cart.PaymentProcessingException;
 import com.victordev.ferreclickbackend.exceptions.product.ProductNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.security.IllegalUserException;
 import com.victordev.ferreclickbackend.persistence.entity.Cart;
@@ -17,8 +19,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -27,6 +31,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -107,6 +112,7 @@ class CartServiceImplTest {
 
         when(entityFinderService.getUserById(1L)).thenReturn(user);
         when(authService.isDifferentUser(1L)).thenReturn(false);
+        when(cartRepository.saveAndFlush(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(cartRepository.save(any(Cart.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         cartService.processPaymentCart(1L);
@@ -122,8 +128,41 @@ class CartServiceImplTest {
         ArgumentCaptor<Cart> savedCart = ArgumentCaptor.forClass(Cart.class);
         verify(cartRepository).save(savedCart.capture());
         assertThat(savedCart.getValue()).isSameAs(newCart);
+        InOrder order = inOrder(cartRepository);
+        order.verify(cartRepository).saveAndFlush(activeCart);
+        order.verify(cartRepository).save(any(Cart.class));
         verify(entityFinderService, times(2)).getUserById(1L);
         verify(authService).isDifferentUser(1L);
+    }
+
+    @Test
+    @DisplayName("Un segundo carrito activo se traduce a ActiveCartConflictException")
+    void createCartTranslatesUniqueConstraintViolationIntoConflict() {
+        User user = userWithActiveCart();
+        when(entityFinderService.getUserById(1L)).thenReturn(user);
+        when(cartRepository.save(any(Cart.class)))
+                .thenThrow(new DataIntegrityViolationException("UQ_cart_active_user"));
+
+        assertThatThrownBy(() -> cartService.createCart(user))
+                .isInstanceOf(ActiveCartConflictException.class)
+                .hasMessage("User already has an active cart.");
+    }
+
+    @Test
+    @DisplayName("El conflicto de carrito activo durante el pago no se disfraza de error de pago")
+    void processPaymentCartPropagatesActiveCartConflict() {
+        User user = userWithActiveCart();
+        user.getCarts().get(0).getItems().add(cartItem(user.getCarts().get(0), product(100L), 1));
+
+        when(entityFinderService.getUserById(1L)).thenReturn(user);
+        when(authService.isDifferentUser(1L)).thenReturn(false);
+        when(cartRepository.save(any(Cart.class)))
+                .thenThrow(new DataIntegrityViolationException("UQ_cart_active_user"));
+
+        assertThatThrownBy(() -> cartService.processPaymentCart(1L))
+                .isInstanceOf(ActiveCartConflictException.class)
+                .isNotInstanceOf(PaymentProcessingException.class);
+        verify(cartRepository).saveAndFlush(user.getCarts().get(0));
     }
 
     @Test
