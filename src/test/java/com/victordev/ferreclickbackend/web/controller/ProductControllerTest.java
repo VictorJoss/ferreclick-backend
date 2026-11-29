@@ -20,6 +20,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -48,6 +49,12 @@ class ProductControllerTest {
 
     @MockBean
     private IProductService productService;
+
+    private static final String PRODUCT_JSON =
+            "{\"id\":7,\"name\":\"Martillo\",\"description\":\"Descripción\","
+                    + "\"image\":\"https://example.com/martillo.png\",\"price\":10.5,\"categoryIds\":[3]}";
+
+    private static final String UNSORTED_JSON = "{\"empty\":true,\"sorted\":false,\"unsorted\":true}";
 
     @Test
     @DisplayName("GET /api/products usa page y size y devuelve una página con productos")
@@ -107,6 +114,53 @@ class ProductControllerTest {
                 .andExpect(status().isNoContent());
 
         verify(productService).deleteProduct(7L);
+    }
+
+    @Test
+    @DisplayName("GET /api/products congela byte a byte el JSON paginado del contrato v1")
+    void getAllProductsFreezesFullJson() throws Exception {
+        when(productService.getAllProducts(any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(productResponse()), PageRequest.of(1, 5), 7));
+
+        String body = mockMvc.perform(get("/api/products").param("page", "1").param("size", "5"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body).isEqualTo("{\"content\":[" + PRODUCT_JSON + "],"
+                + "\"pageable\":{\"pageNumber\":1,\"pageSize\":5,\"sort\":" + UNSORTED_JSON
+                + ",\"offset\":5,\"paged\":true,\"unpaged\":false},"
+                + "\"last\":true,\"totalElements\":6,\"totalPages\":2,\"size\":5,\"number\":1,"
+                + "\"sort\":" + UNSORTED_JSON + ",\"first\":false,\"numberOfElements\":1,\"empty\":false}");
+    }
+
+    @Test
+    @DisplayName("GET /api/products/category/{id} congela byte a byte el JSON paginado del contrato v1")
+    void getProductsByCategoryFreezesFullJson() throws Exception {
+        when(productService.getProductsByCategory(any(Long.class), any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(productResponse()), PageRequest.of(0, 2), 3));
+
+        String body = mockMvc.perform(get("/api/products/category/3").param("page", "0").param("size", "2"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body).isEqualTo("{\"content\":[" + PRODUCT_JSON + "],"
+                + "\"pageable\":{\"pageNumber\":0,\"pageSize\":2,\"sort\":" + UNSORTED_JSON
+                + ",\"offset\":0,\"paged\":true,\"unpaged\":false},"
+                + "\"last\":false,\"totalElements\":3,\"totalPages\":2,\"size\":2,\"number\":0,"
+                + "\"sort\":" + UNSORTED_JSON + ",\"first\":true,\"numberOfElements\":1,\"empty\":false}");
+    }
+
+    @Test
+    @DisplayName("GET /api/products conserva el pageable \"INSTANCE\" de una página no paginada")
+    void getAllProductsFreezesUnpagedJson() throws Exception {
+        when(productService.getAllProducts(any(PageRequest.class)))
+                .thenReturn(new PageImpl<>(List.of(productResponse())));
+
+        String body = mockMvc.perform(get("/api/products"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(body).isEqualTo("{\"content\":[" + PRODUCT_JSON + "],"
+                + "\"pageable\":\"INSTANCE\",\"last\":true,\"totalElements\":1,\"totalPages\":1,"
+                + "\"size\":1,\"number\":0,\"sort\":" + UNSORTED_JSON
+                + ",\"first\":true,\"numberOfElements\":1,\"empty\":false}");
     }
 
     private ProductResponse productResponse() {

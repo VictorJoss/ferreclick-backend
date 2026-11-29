@@ -120,7 +120,7 @@ El flujo es `web/controller` → interfaces de servicio → `service/impl` → r
 
 `/swagger-ui/index.html` y `/v3/api-docs` están disponibles sin autenticación en todos los perfiles (A-19). La UI define el esquema `bearerAuth` para enviar `Authorization: Bearer <JWT>` en los endpoints protegidos.
 
-La documentación describe el contrato v1 tal como existe: `producId`, códigos y formatos de éxito no uniformes, serialización directa de `PageImpl` y errores `{status, message, timestamp}`. No se aplica un envelope global ni se renombra `producId` (A-17).
+La documentación describe el contrato v1 tal como existe: `producId`, códigos y formatos de éxito no uniformes y errores `{status, message, timestamp}`. No se aplica un envelope global ni se renombra `producId` (A-17). Los dos listados paginados usan el DTO propio `PageResponse`, que reproduce byte a byte el JSON que antes generaba `PageImpl`, sin depender de su estructura interna.
 
 CORS usa `CORS_ALLOWED_ORIGINS` como lista separada por comas (A-18): `dev` y `test` usan `http://localhost:4200` por defecto, mientras `prod` exige la variable y rechaza `*`. Se mantienen los métodos `HEAD`, `GET`, `PUT`, `POST`, `DELETE` y `PATCH`; se declaran `Authorization` y `Content-Type` como headers permitidos, se expone `Location` y `allowCredentials` sigue en `false`.
 

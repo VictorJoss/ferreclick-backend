@@ -151,7 +151,7 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; restan T-21 → T-19 → T-20.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; T-22, T-21 y T-19 quedaron ejecutadas el 2026-11-29 y resta T-20.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
@@ -347,7 +347,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Criterios de aceptación:** `./mvnw -v` funciona sin `bash` ni `chmod` previos.
 - **Verificación:** checkout limpio y `git ls-files -s mvnw` con modo `100755`.
 
-### T-19 — Serialización estable de páginas (aprobada)
+### T-19 — Serialización estable de páginas (completada)
 
 - **Objetivo:** eliminar la dependencia de la estructura interna de `PageImpl` en las respuestas paginadas sin cambiar el contrato v1.
 - **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio que reproduzca exactamente el JSON actual en `getAllProducts` y `getProductsByCategory` de `ProductController`. Se congelará primero el cuerpo completo en un test de caracterización. `PagedModel` no se usa en v1 porque cambia la forma del JSON; queda reservado para la V2 de T-20.

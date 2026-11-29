@@ -1,5 +1,6 @@
 package com.victordev.ferreclickbackend.web.controller;
 
+import com.victordev.ferreclickbackend.DTOs.api.page.PageResponse;
 import com.victordev.ferreclickbackend.DTOs.api.product.ProductBody;
 import com.victordev.ferreclickbackend.DTOs.api.product.ProductResponse;
 import com.victordev.ferreclickbackend.DTOs.api.product.UpdateProductBody;
@@ -28,16 +29,16 @@ public class ProductController {
     /**
      * Obtiene todos los productos.
      *
-     * @return Lista de objetos `ProductResponse` que representan los productos.
+     * @return Página de objetos `ProductResponse` con el formato estable del contrato v1.
      */
     @PreAuthorize("permitAll()")
     @GetMapping
-    public ResponseEntity<Page<ProductResponse>> getAllProducts(
+    public ResponseEntity<PageResponse<ProductResponse>> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         Page<ProductResponse> products = productService.getAllProducts(PageRequest.of(page, size));
-        return ResponseEntity.ok(products);
+        return ResponseEntity.ok(new PageResponse<>(products));
     }
 
     /**
@@ -69,16 +70,16 @@ public class ProductController {
      * Obtiene los productos de una categoría.
      *
      * @param categoryId Identificador de la categoría.
-     * @return Lista de objetos `ProductResponse` que representan los productos de la categoría.
+     * @return Página de objetos `ProductResponse` con el formato estable del contrato v1.
      */
     @PreAuthorize("permitAll()")
     @GetMapping("/category/{categoryId}")
-    public ResponseEntity<Page<ProductResponse>> getProductsByCategory(
+    public ResponseEntity<PageResponse<ProductResponse>> getProductsByCategory(
             @PathVariable Long categoryId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
             Page<ProductResponse> products = productService.getProductsByCategory(categoryId, PageRequest.of(page, size));
-            return ResponseEntity.ok(products);
+            return ResponseEntity.ok(new PageResponse<>(products));
     }
 
     /**
