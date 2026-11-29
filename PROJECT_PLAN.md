@@ -103,15 +103,15 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 ### P2 — Calidad y mantenibilidad
 
 9. `AuthServiceImpl.isLegalUser()` tiene nombre invertido: devuelve `true` cuando **no** es el mismo usuario. → T-11.
-10. `CartServiceImpl` repite la comprobación de propiedad y no hay constraint de carrito activo único. → T-11.
+10. `CartServiceImpl` repite la comprobación de propiedad y no hay constraint de carrito activo único. → T-11 para la comprobación; el constraint se ejecuta en T-22 según A-20.
 11. `ProductServiceImpl` mezcla operaciones de BD con llamadas externas a Cloudinary dentro de transacciones. → T-12; A-15 conserva el enfoque y hace explícitos el orden y el fallo.
 12. La tabla `image` se inserta pero nunca se consulta ni se limpia. → T-12.
 13. `GlobalExceptionHandler` crece con un handler por excepción; es aceptable, pero sin jerarquía base. → T-12 como referencia de alcance; no se refactoriza en este plan.
 14. `FileService` duplica recorrido/conteo para Java y TypeScript. → A-08 conserva el endpoint en `dev`/`metrics`; no se refactoriza en este plan.
 15. No hay configuración de logging; se usa la de Spring Boot por defecto. → P3, fuera del alcance aprobado.
 16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13; A-17 conserva el formato en v1.
-17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato v1 según A-17; la estandarización se propone en V2 (T-20). → T-13.
-18. **Rutas inexistentes responden `500`.** Hallazgo de T-15: `@ExceptionHandler(Exception.class)` captura la excepción de “sin handler” de Spring y devuelve `{status,message,timestamp}` con estado 500, también en `prod` para `/api/contar-lineas` después de que A-08 retire el controlador. → T-21 (propuesta, requiere aprobación por A-17).
+17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato v1 según A-17; la estandarización en V2 quedó aprobada en T-20. → T-13, T-19, T-20.
+18. **Rutas inexistentes responden `500`.** Hallazgo de T-15: `@ExceptionHandler(Exception.class)` captura la excepción de “sin handler” de Spring y devuelve `{status,message,timestamp}` con estado 500, también en `prod` para `/api/contar-lineas` después de que A-08 retire el controlador. → T-21 (aprobada; excepción autorizada a A-17).
 
 ## 6. Fases, prioridades y dependencias
 
@@ -132,6 +132,8 @@ Prioridades:
 - **P2:** mejoras importantes de mantenibilidad.
 - **P3:** mejoras opcionales; no incluidas en las 17 tareas aprobadas.
 
+T-18, T-19, T-20, T-21 y T-22 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21 aprobadas el 2026-11-29.
+
 Dependencias:
 
 ```text
@@ -145,19 +147,21 @@ T-01
  │        │        └─ T-12      │
  │        └─ T-14 ──────────────┼─ T-16
  ├─ T-07 ───────────────────────┘
- ├─ T-13 (D6 resuelta por A-17) ─ T-19 (propuesta, absorbible por T-20)
+ ├─ T-13 (D6 resuelta por A-17) ─ T-19 aprobada ─ T-20 aprobada (V2 con PagedModel); T-21 aprobada
  └─ T-17 ← T-05, T-15, T-16
 ```
 
+T-22 (A-20) ← T-11; debe ejecutarse antes de T-20. Orden aprobado: T-22 → T-21 → T-19 → T-20.
+
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
-T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 sigue pendiente para una tarea futura.
+T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 quedó resuelta el 2026-11-29 como A-20; su ejecución es T-22, aprobada y pendiente. T-19, T-20 y T-21 también quedaron aprobadas el 2026-11-29; ninguna se cuenta en el total de 17 tareas del plan original.
 
 Hallazgo de T-02: `mvnw` estaba versionado con modo `100644`, por lo que `./mvnw` fallaba con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. T-18 fue propuesta como prerrequisito de T-16, aprobada por el usuario y ejecutada el 2026-11-28 en `chore/t18-mvnw-executable` (`4b4402e`): el modo en el índice pasó a `100755`. No modifica el total de 17 tareas aprobadas.
 
-Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, estabilizar el formato en v1 solo sería aceptable si el JSON resultante es idéntico; si cambia, debe hacerse en la V2 propuesta en T-20. No modifica el total de 17 tareas aprobadas.
+Hallazgo de T-03 (aprobada como T-19): `ProductController.getAllProducts` y `getProductsByCategory` serializan `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, la estabilización en v1 solo es aceptable si el JSON resultante es idéntico byte a byte; el formato nuevo se hará en la V2 de T-20. No modifica el total de 17 tareas aprobadas.
 
-Hallazgo de T-15 (propuesta no aprobada): una ruta inexistente devuelve `500` con el cuerpo genérico porque `GlobalExceptionHandler` captura `Exception` de forma global. T-21 propone mapear la excepción de “sin handler” a `404` sin tocar los handlers de dominio. Como A-17 conserva los contratos de v1, requiere aprobación explícita. No modifica el total de 17 tareas aprobadas.
+Hallazgo de T-15 (aprobado como T-21): una ruta inexistente devuelve `500` con el cuerpo genérico porque `GlobalExceptionHandler` captura `Exception` de forma global. T-21 mapea la excepción de “sin handler” a `404` sin tocar los handlers de dominio; es una excepción autorizada a A-17. No modifica el total de 17 tareas aprobadas.
 
 ## 7. Catálogo de tareas
 
@@ -341,42 +345,52 @@ Hallazgo de T-15 (propuesta no aprobada): una ruta inexistente devuelve `500` co
 - **Criterios de aceptación:** `./mvnw -v` funciona sin `bash` ni `chmod` previos.
 - **Verificación:** checkout limpio y `git ls-files -s mvnw` con modo `100755`.
 
-### T-19 — Serialización estable de páginas (propuesta pendiente de aprobación)
+### T-19 — Serialización estable de páginas (aprobada)
 
-- **Objetivo:** eliminar la dependencia de la estructura interna de `PageImpl` en las respuestas paginadas.
-- **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio o `PagedModel`, actualizando los tests de caracterización de `ProductController` y la documentación de contratos. Tras A-17, en v1 solo es aceptable si el JSON observado es idéntico; un formato nuevo debe implementarse en la V2 de T-20.
-- **Prioridad:** P2. **Fase:** 3 (propuesta; requiere aprobación).
-- **Archivos:** `ProductController`, DTOs de paginación, tests de `web/controller`, README.
-- **Dependencias:** T-13. No afecta al total de 17 tareas aprobadas.
-- **Criterios de aceptación:** no queda el aviso de serialización inestable de Spring; el contrato v1 se mantiene byte a byte o el cambio se realiza solo en V2 con decisión documentada.
-- **Verificación:** `bash ./mvnw -Dtest=ProductControllerTest test` y revisión del JSON devuelto.
+- **Objetivo:** eliminar la dependencia de la estructura interna de `PageImpl` en las respuestas paginadas sin cambiar el contrato v1.
+- **Descripción:** sustituir la serialización directa de `PageImpl` por un DTO propio que reproduzca exactamente el JSON actual en `getAllProducts` y `getProductsByCategory` de `ProductController`. Se congelará primero el cuerpo completo en un test de caracterización. `PagedModel` no se usa en v1 porque cambia la forma del JSON; queda reservado para la V2 de T-20.
+- **Prioridad:** P2. **Fase:** 3 (aprobada el 2026-11-29).
+- **Archivos:** `ProductController`, DTOs de paginación, tests de `web/controller`, documentación de API. No se toca la lógica de servicio ni el repositorio.
+- **Dependencias:** T-13 y aprobación del usuario (ya concedida). No afecta al total de 17 tareas aprobadas.
+- **Criterios de aceptación:** desaparece el aviso de serialización inestable de Spring; el JSON de los dos endpoints paginados es idéntico byte a byte al actual.
+- **Verificación:** `./mvnw -Dtest=ProductControllerTest test`, comparación del JSON completo y `./mvnw -B -ntp clean verify`.
 
-### T-20 — Estandarización de contratos en V2 (propuesta pendiente de aprobación)
+### T-20 — Estandarización de contratos en V2 (aprobada)
 
 - **Objetivo:** ofrecer una superficie `/api/v2` con respuestas uniformes sin romper el consumidor actual de `/api/...`.
-- **Descripción:** definir e implementar el contrato V2 aprobado en A-17: prefijo `/api/v2/...`, envelope de éxito, códigos uniformes (`201 + body + Location` para altas, `200 + body` para lecturas y actualizaciones, `204` para borrados), paginación propia sin serializar `PageImpl` y decisión explícita sobre `id` frente a `producId`. Requiere definir el alcance de endpoints y el plan de migración del consumidor Angular fuera de este repositorio. T-19 quedaría absorbida si el formato de páginas cambia.
-- **Prioridad:** P2. **Fase:** 3 o posterior (propuesta; requiere aprobación y definición de contrato).
-- **Archivos:** nuevos controladores/DTOs versionados, tests de contrato, README, OpenAPI.
-- **Dependencias:** T-13 y aprobación del contrato V2. No modifica el total de 17 tareas aprobadas ni sustituye a T-19 salvo aprobación explícita.
-- **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales; V2 aplica el contrato acordado; la documentación distingue ambas versiones.
-- **Verificación:** tests de contrato para ambas superficies y `bash ./mvnw -B -ntp clean verify` sin secretos.
+- **Descripción:** implementar el contrato V2 derivado de A-17 y aprobado el 2026-11-29: prefijo `/api/v2/...` para todas las rutas de negocio actuales (`auth`, `user`, `products`, `product-categories`, `cart`, `analytics`), envelope de éxito `{ "data": <payload> }` con la paginación dentro de `data`, códigos uniformes (`201 + body + Location` para altas, `200 + body` para lecturas y actualizaciones, `204` para borrados), paginación con `org.springframework.data.web.PagedModel` e identificador `id` en V2. Quedan fuera Swagger, `/v3/api-docs` y `/api/contar-lineas*`. El consumidor Angular se migra fuera de este repositorio. T-19 no se absorbe porque v1 no cambia.
+- **Prioridad:** P2. **Fase:** 3 o posterior (aprobada el 2026-11-29).
+- **Archivos:** nuevos controladores/DTOs versionados, tests de contrato, documentación de API y OpenAPI.
+- **Dependencias:** T-13, T-19, A-17 y la aprobación del contrato V2 (ya concedida); se ejecuta después de T-22 y T-21. No modifica el total de 17 tareas aprobadas.
+- **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales según T-19; V2 aplica el contrato acordado con `data` y `PagedModel`; la documentación distingue ambas versiones.
+- **Verificación:** tests de contrato para ambas superficies y `./mvnw -B -ntp clean verify` sin secretos.
 
-### T-21 — Respuesta 404 para rutas inexistentes (propuesta pendiente de aprobación)
+### T-21 — Respuesta 404 para rutas inexistentes (aprobada)
 
 - **Objetivo:** que una petición a una ruta no registrada devuelva `404` en lugar del `500` genérico actual.
-- **Descripción:** añadir en `GlobalExceptionHandler` un handler específico para la excepción que Spring lanza cuando no hay handler (`NoHandlerFoundException` o `NoResourceFoundException`, según la configuración de recursos estáticos), con el mismo cuerpo `{status,message,timestamp}` que el resto de errores. No se modificarán los handlers de excepciones de dominio, los `@PreAuthorize`, CORS ni los contratos de éxito. Requiere decisión explícita porque A-17 conserva los contratos de v1 y este cambio afecta a un código de respuesta.
-- **Prioridad:** P2. **Fase:** 3 o posterior (propuesta; requiere aprobación).
-- **Archivos:** `GlobalExceptionHandler`, tests de `web/controller` o `exceptions`, README si se documenta el comportamiento de errores.
-- **Dependencias:** T-05 y aprobación de cambio de contrato de error; T-15 aportó la evidencia en `prod`, pero no es dependencia funcional.
+- **Descripción:** añadir en `GlobalExceptionHandler` un handler específico para la excepción que Spring lanza cuando no hay handler (`NoHandlerFoundException` o `NoResourceFoundException`, según la configuración de recursos estáticos), con el mismo cuerpo `{status,message,timestamp}` que el resto de errores. No se modificarán los handlers de excepciones de dominio, los `@PreAuthorize`, CORS ni los contratos de éxito. Es una excepción autorizada a A-17, aprobada el 2026-11-29.
+- **Prioridad:** P2. **Fase:** 3 o posterior (aprobada el 2026-11-29).
+- **Archivos:** `GlobalExceptionHandler`, tests de `web/controller` o `exceptions`, documentación del comportamiento de errores.
+- **Dependencias:** T-05 y la aprobación del cambio de contrato (ya concedida); T-15 aportó la evidencia en `prod`, pero no es dependencia funcional.
 - **Criterios de aceptación:** una ruta inexistente devuelve `404` con `{status,message,timestamp}` en los perfiles `test`, `dev` y `prod`; los errores de dominio y las respuestas de éxito de v1 conservan sus códigos y formatos actuales; `/api/contar-lineas` en `prod` deja de parecer un fallo interno y pasa a `404` como ruta no registrada.
-- **Verificación:** tests de MVC con perfil `test` y `prod` para una ruta inexistente, más `bash ./mvnw -B -ntp clean verify` sin secretos. No modifica el total de 17 tareas aprobadas.
+- **Verificación:** tests de MVC con perfil `test` y `prod` para una ruta inexistente, más `./mvnw -B -ntp clean verify` sin secretos. No modifica el total de 17 tareas aprobadas.
+
+### T-22 — Constraint de carrito activo único por usuario (aprobada)
+
+- **Objetivo:** garantizar en base de datos que cada usuario tenga como máximo un carrito no completado y responder con un error controlado cuando se intente crear otro.
+- **Descripción:** añadir una migración `V4` sin editar `V1`–`V3`, con una columna generada que valga `user_id` cuando `completed = 0` y `NULL` en caso contrario, e índice `UNIQUE` sobre esa columna. La migración conserva el carrito activo más antiguo por usuario, marca los duplicados como `completed=true` y no elimina filas de `cart_item`. `CartServiceImpl` y `GlobalExceptionHandler` convierten la violación en `409` con `{status,message,timestamp}`. `processPaymentCart` marca el carrito anterior como completado antes de crear el nuevo dentro de la misma transacción. No se cambian la sobrescritura de cantidad, el pago simulado ni el bloqueo de `ADMIN`.
+- **Prioridad:** P1. **Fase:** 2/3 (aprobada el 2026-11-29 como ejecución de A-20; no contabilizada en el plan original de 17).
+- **Archivos:** nueva migración `V4`, entidad `Cart` solo si hace falta mapear la columna generada con `insertable=false, updatable=false`, `CartServiceImpl`, `GlobalExceptionHandler` y tests de migración, servicio y controlador.
+- **Dependencias:** T-11 como contexto y A-20 como decisión. Debe ejecutarse antes de T-20.
+- **Criterios de aceptación:** el constraint está activo en MySQL 8 y H2; los duplicados quedan limpios sin pérdida de items; un segundo carrito activo devuelve `409` controlado; el resto de contratos de v1 se conserva salvo la excepción autorizada por A-20.
+- **Verificación:** `./mvnw -B -ntp clean verify`, test de `V4` sobre H2 y, si está disponible, validación adicional con MySQL 8 de Compose.
 
 ## 8. Criterios generales de finalización
 
 1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
 2. `docker compose up --build` crea la BD, aplica migraciones, siembra datos esenciales y levanta la aplicación.
 3. CI pasa en PRs y en `main`; no publica imágenes ni despliega.
-4. No se cambian contratos existentes de v1 (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada; A-17 autoriza cambios solo en una V2 futura. Única excepción autorizada en v1: el campo aditivo `year` en `monthly-revenue` (A-11).
+4. No se cambian contratos existentes de v1 (`producId`, formatos de éxito, códigos, endpoints) sin decisión documentada; A-17 autoriza los cambios de forma solo en una V2 futura (T-20). Excepciones autorizadas en v1: el campo aditivo `year` en `monthly-revenue` (A-11), el `404` para rutas inexistentes (T-21) y el `409` al crear un segundo carrito activo (A-20/T-22). T-19 conserva el JSON paginado byte a byte.
 5. El comportamiento actual de cantidad, pago simulado y bloqueo de `ADMIN` se preserva o se cambia solo por decisión explícita.
 6. README, `AGENTS.md` y configuración coinciden con el código ejecutable.
 7. No se añaden inventario, órdenes, pasarela de pago, frontend ni Kubernetes.
@@ -389,16 +403,17 @@ Hallazgo de T-15 (propuesta no aprobada): una ruta inexistente devuelve `500` co
 | Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
 | Restringir analítica rompa al consumidor de métricas | A-10: el cliente web debe enviar un JWT de `ADMIN`; verificar 401/403/200 en T-10 | T-10 |
 | H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
-| Cambiar `producId` rompa el consumidor Angular | Documentar como contrato v1 según A-17; cambiar solo en la V2 de T-20 | T-13, T-20 (propuesta) |
+| Cambiar `producId` rompa el consumidor Angular | Documentar como contrato v1 según A-17; cambiar solo en la V2 de T-20 | T-13, T-19, T-20 (aprobada) |
 | CORS quede abierto a cualquier origen en `prod` | A-18: exigir `CORS_ALLOWED_ORIGINS` sin default en `prod`, rechazar `*` y fallar en el arranque; default `http://localhost:4200` solo en `dev`/`test` | T-13 |
 | Quitar endpoints de métricas rompa consumo del frontend | A-08 los limita a `dev`/`metrics`; el cliente web se ajusta fuera de este repositorio | T-07, T-15 |
 | Llamadas a Cloudinary dentro de transacciones dejen estados inconsistentes | Tests con mock y compensación explícita | T-12 |
 | Logout parezca seguro cuando no revoca | Ajustar código y documentación según D9 | T-09 |
 | `.env` se commitee con secretos | Añadir `.env` a `.gitignore` antes de crear archivos locales | T-07, T-15 |
+| Duplicados de carrito activo al aplicar el constraint | Limpieza controlada en `V4` conservando el más antiguo, sin borrar items, y `409` controlado | T-22 |
 
 ## 10. Decisiones pendientes
 
-Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09; D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11; D11–D13 se crearon al preparar T-12. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13, D11, D12 y D13 como A-14, A-15 y A-16, y D6 como A-17. A-18 y A-19 son decisiones nuevas para T-13. Sigue pendiente solo D10. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
+Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que ya figuraba abierta en T-09; D10 se creó al resolver D1/D2 para excluir el constraint de carrito activo único de T-11; D11–D13 se crearon al preparar T-12. D1, D3, D4, D5, D7, D8 y D9 quedaron resueltas como A-12, A-06, A-10, A-11, A-08, A-07 y A-09, respectivamente; D2 quedó resuelta como A-13, D11, D12 y D13 como A-14, A-15 y A-16, D6 como A-17 y D10 como A-20 el 2026-11-29. A-18 y A-19 son decisiones nuevas para T-13. No queda ninguna decisión pendiente. El detalle, opciones y consecuencias están en [`PROJECT_DECISIONS.md`](PROJECT_DECISIONS.md).
 
 | ID | Tema | Afecta | Estado |
 |---|---|---|---|
@@ -411,11 +426,11 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D7 | Destino de `/api/contar-lineas*` en entornos desplegables | T-07, T-15 | Resuelta (A-08) |
 | D8 | Política de registro con rol `ADMIN` | T-05, T-11 | Resuelta (A-07) |
 | D9 | Logout con o sin revocación de JWT | T-09 | Resuelta (A-09) |
-| D10 | Constraint de carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente |
+| D10 | Constraint de carrito activo único por usuario | T-22 (ejecución), antes de T-20 | Resuelta (A-20) |
 | D11 | Limpieza de fila `Image` en borrado y reemplazo | T-12 | Resuelta (A-14) |
 | D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
 | D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
 
-A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la propuesta derivada de A-17 para estandarizar contratos en V2; T-19 queda condicionada a que su JSON sea idéntico al actual si se ejecuta en v1. T-21 es la propuesta derivada del hallazgo de T-15 sobre rutas inexistentes y requiere aprobación de cambio de contrato de error por A-17.
+A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la tarea aprobada derivada de A-17 para estandarizar contratos en V2; T-19 conserva el JSON actual de v1 byte a byte y por eso no se absorbe en T-20. T-21 es la tarea aprobada derivada del hallazgo de T-15 sobre rutas inexistentes; T-22 ejecuta A-20. Las cuatro quedaron aprobadas el 2026-11-29 y rige el orden T-22 → T-21 → T-19 → T-20.
 
-Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.
+No quedan decisiones pendientes: rige la regla conservadora de A-02, **preservar el comportamiento observado y documentarlo como conocido**, salvo las excepciones autorizadas explícitamente en A-20 y T-21.

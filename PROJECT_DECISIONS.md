@@ -7,12 +7,12 @@
 
 | Categoría | Cantidad | Observación |
 |---|---:|---|
-| Decisiones aprobadas por el usuario | 19 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1, A-13 aprueba D2, A-14 aprueba D11, A-15 aprueba D12, A-16 aprueba D13 y A-17 aprueba D6 el 2026-11-28; A-18 y A-19 son decisiones nuevas para T-13. A-18 fue revisada antes de ejecutar T-13 para exigir orígenes explícitos en `prod` |
+| Decisiones aprobadas por el usuario | 20 | A-01..A-05 confirmadas al aprobar el plan; A-06 aprueba D3, A-07 aprueba D8, A-08 aprueba D7, A-09 aprueba D9, A-10 aprueba D4, A-11 aprueba D5, A-12 aprueba D1, A-13 aprueba D2, A-14 aprueba D11, A-15 aprueba D12, A-16 aprueba D13 y A-17 aprueba D6 el 2026-11-28; A-18 y A-19 son decisiones nuevas para T-13; A-20 aprueba D10 el 2026-11-29. A-18 fue revisada antes de ejecutar T-13 para exigir orígenes explícitos en `prod` |
 | Recomendaciones técnicas adoptadas en el plan | 6 | Aprobadas como dirección de trabajo; pendientes de ejecución |
-| Decisiones pendientes | 1 | D10 |
-| Decisiones pendientes resueltas | 12 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13; D11 aprobada como A-14; D12 aprobada como A-15; D13 aprobada como A-16; D6 aprobada como A-17 |
+| Decisiones pendientes | 0 | Ninguna |
+| Decisiones pendientes resueltas | 13 | D3 aprobada como A-06; D8 aprobada como A-07; D7 aprobada como A-08; D9 aprobada como A-09; D4 aprobada como A-10; D5 aprobada como A-11; D1 aprobada como A-12; D2 aprobada como A-13; D11 aprobada como A-14; D12 aprobada como A-15; D13 aprobada como A-16; D6 aprobada como A-17; D10 aprobada como A-20 |
 
-Queda pendiente solo D10. D11, D12 y D13 se crearon al preparar T-12 y quedaron resueltas antes de tocar código. D6 quedó resuelta como A-17 antes de iniciar T-13; A-18 y A-19 son decisiones nuevas, no numeradas en el plan original, tomadas para desbloquear la ejecución de T-13. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
+No quedan decisiones pendientes. D11, D12 y D13 se crearon al preparar T-12 y quedaron resueltas antes de tocar código. D6 quedó resuelta como A-17 antes de iniciar T-13; A-18 y A-19 son decisiones nuevas, no numeradas en el plan original, tomadas para desbloquear la ejecución de T-13. D10 quedó resuelta el 2026-11-29 como A-20 y su ejecución se registró como T-22. Las recomendaciones provisionales no son decisiones aprobadas salvo cuando se registran como A-XX.
 
 ## 2. Decisiones aprobadas
 
@@ -149,6 +149,13 @@ Queda pendiente solo D10. D11, D12 y D13 se crearon al preparar T-12 y quedaron 
 - **Justificación:** es coherente con el `anyRequest().permitAll()` actual y con una UI que solo publica documentación; no existe una autoridad previa para las rutas de Swagger. El usuario eligió mantenerlo público “por ahora”.
 - **Consecuencias:** T-13 configurará el esquema Bearer JWT para probar endpoints protegidos desde la UI y dejará las rutas de documentación accesibles en todos los perfiles. Queda registrada para revisión futura la conveniencia de restringir o deshabilitar Swagger en `prod`. No se cambian endpoints de negocio, DTOs ni reglas de autorización. No se modifica código en esta sesión de decisión.
 
+### A-20 — Carrito activo único por usuario (D10)
+
+- **Decisión:** garantizar en base de datos que cada usuario tenga como máximo un carrito no completado. Se añadirá una migración nueva `V4`, sin editar `V1`–`V3`, con una columna generada que valga `user_id` cuando `completed = 0` y `NULL` en caso contrario, más un índice `UNIQUE` sobre esa columna. Los duplicados existentes se limpiarán conservando el carrito activo más antiguo de cada usuario y marcando los demás como `completed=true`, sin borrar filas de `cart_item`. Si se intenta crear un segundo carrito activo, la API devolverá un error controlado `409` con el cuerpo `{status, message, timestamp}` mediante `GlobalExceptionHandler`.
+- **Alternativas consideradas:** mantener la convención actual del servicio sin constraint; índice parcial nativo (no soportado por MySQL 8); tabla separada de carrito activo, más invasiva porque obligaría a cambiar `createCart`, `pay` y el modelo de entidades; borrar los carritos duplicados o fusionar sus items.
+- **Justificación:** el usuario considera buena práctica aplicar el constraint en BD. La columna generada funciona en MySQL 8 y en H2, mantiene `ddl-auto=validate` y evita tocar migraciones ya aplicadas. Conservar el carrito más antiguo y marcar los otros como completados preserva el historial y no destruye items; la fusión de items exigiría una regla de negocio nueva no aprobada. Un `409` controlado es preferible a dejar que la violación del índice se convierta en un `500` genérico.
+- **Consecuencias:** esta decisión es una excepción explícita a A-17: introduce un nuevo código de error en v1. No cambia la sobrescritura de cantidad (A-12), el pago simulado (A-13) ni el bloqueo de `ADMIN` (A-07). `processPaymentCart` debe marcar el carrito anterior como completado antes de crear el nuevo dentro de la misma transacción. La ejecución se registró como **T-22** y debe hacerse antes de T-20. No se modifica código en esta sesión de decisión.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
@@ -210,20 +217,20 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | D7 | ¿Conservar `/api/contar-lineas*` en producción? | Mantener; mover a perfil `dev`/`metrics`; eliminar | Resuelta por A-08 | T-15 no monta volúmenes para estas rutas en `prod` | Resuelta el 2026-11-28 |
 | D8 | ¿Debe permitirse registro con rol `ADMIN`? | Bloqueo actual; creación controlada por otro flujo; registro abierto | Resuelta por A-07 | T-05/T-11 mantienen la política heredada | Resuelta el 2026-11-28 |
 | D9 | ¿El logout debe revocar el JWT o solo limpiar el contexto local? | Documentar no revocación; añadir blacklist/token store | Resuelta por A-09 | T-09 documenta la no revocación y elimina la configuración inútil | Resuelta el 2026-11-28 |
-| D10 | ¿Debe garantizarse un único carrito activo por usuario a nivel de base de datos? | Mantener la convención actual del servicio; índice parcial/generated column; tabla separada de carrito activo | Mantener fuera de T-11; evaluar en una tarea futura con migración y limpieza de duplicados | T-11 no añade constraint; el comportamiento actual queda documentado | Pendiente |
+| D10 | ¿Debe garantizarse un único carrito activo por usuario a nivel de base de datos? | Mantener la convención actual del servicio; índice parcial/generated column; tabla separada de carrito activo | Resuelta por A-20: columna generada + índice `UNIQUE` en `V4`, limpieza sin borrar items y error `409` controlado | Implementación en T-22; el resto del comportamiento de carrito se conserva | Resuelta el 2026-11-29 como A-20 |
 | D11 | ¿Se elimina la fila `Image` al borrar producto o al reemplazar imagen? | Borrar en ambos flujos; solo en `deleteProduct`; conservar filas | Resuelta por A-14: borrar en ambos por URL exacta | T-12 cubre `deleteProduct` y `updateProduct` | Resuelta el 2026-11-28 |
 | D12 | ¿Qué ocurre si falla Cloudinary al borrar una imagen? | Borrado remoto en transacción con rollback; confirmar BD primero; outbox con reintentos | Resuelta por A-15: remoto en transacción, rollback y `500` | T-12 mantiene el mapeo de errores actual | Resuelta el 2026-11-28 |
 | D13 | ¿Qué formatos de URL acepta `extractPublicId`? | Canónica y variantes; solo canónica; omitir borrado si falla el parseo | Resuelta por A-16: canónica + transformación/versión/firma, fallo explícito | T-12 añade tests del parser y evita borrados erróneos | Resuelta el 2026-11-28 |
 
 > D9 no estaba numerado en el plan original: T-09 hacía referencia a una “decisión pendiente sobre logout” sin ID. Se registra aquí para darle seguimiento sin eliminar ni renombrar D1–D8. Quedó resuelta el 2026-11-28 como A-09.
 
-> D10 se creó el 2026-11-28 al resolver D1/D2. T-11 deja explícitamente fuera el constraint de carrito activo único: hoy no existe en `V1` y `getActiveCart()` solo toma el primer carrito no completado con `findFirst()`. Exigirlo en base de datos requiere decidir el mecanismo y qué hacer con duplicados existentes.
+> D10 se creó el 2026-11-28 al resolver D1/D2. T-11 dejó explícitamente fuera el constraint de carrito activo único: hoy no existe en `V1` y `getActiveCart()` solo toma el primer carrito no completado con `findFirst()`. El 2026-11-29 se resolvió como A-20: migración `V4`, conservación del carrito activo más antiguo, marcado de los duplicados como completados sin borrar items y `409` controlado ante un segundo carrito activo.
 
 > D11, D12 y D13 se crearon el 2026-11-28 al preparar T-12. No estaban numeradas en el plan original; quedaron resueltas como A-14, A-15 y A-16 antes de modificar código.
 
 > D6 quedó resuelta el 2026-11-28 como A-17, antes de iniciar T-13. El usuario eligió conservar los contratos de v1 y estandarizar en una V2 futura, todavía no aprobada.
 
-> A-18 y A-19 son decisiones nuevas del 2026-11-28 para T-13: CORS parametrizado por `CORS_ALLOWED_ORIGINS` con default `http://localhost:4200` en `dev`/`test` y sin valor por defecto en `prod`, donde `*` está prohibido; Swagger/OpenAPI queda público por ahora. A-18 se revisó antes de ejecutar T-13 para evitar un default fail-open. No sustituyen a D10, que sigue pendiente.
+> A-18 y A-19 son decisiones nuevas del 2026-11-28 para T-13: CORS parametrizado por `CORS_ALLOWED_ORIGINS` con default `http://localhost:4200` en `dev`/`test` y sin valor por defecto en `prod`, donde `*` está prohibido; Swagger/OpenAPI queda público por ahora. A-18 se revisó antes de ejecutar T-13 para evitar un default fail-open. A-20 resuelve D10 el 2026-11-29 y no sustituye a A-18 ni a A-19.
 
 ## 5. Historial de decisiones
 
@@ -241,3 +248,4 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario aprueba D11, D12 y D13: limpieza de `Image` en borrado y reemplazo, borrado remoto dentro de la transacción con rollback y `500`, y parser con transformaciones/versión/firma con fallo explícito. Se registran como A-14, A-15 y A-16. T-12 queda desbloqueada; solo documentación, sin código. |
 | 2026-11-28 | El usuario resuelve D6: conservar contratos de v1 y estandarizar en V2 como tarea separada (A-17, T-20 propuesta). Además decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` (A-18) y mantener Swagger/OpenAPI público por ahora (A-19). Solo documentación; T-13 queda desbloqueada sin cambiar contratos. |
 | 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*`; `dev`/`test` usan `http://localhost:4200` y `prod` exige orígenes explícitos sin comodín. T-13 queda con política CORS fail-closed. Solo documentación. |
+| 2026-11-29 | El usuario aprueba D10 y se registra como A-20: constraint de carrito activo único en `V4` mediante columna generada e índice único, limpieza conservando el carrito más antiguo sin borrar items, y `409` controlado al crear un segundo carrito activo. No quedan decisiones pendientes. Sin cambios de código. |

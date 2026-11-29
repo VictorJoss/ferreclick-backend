@@ -8,14 +8,14 @@
 
 | Campo | Valor |
 |---|---|
-| Última actualización | 2026-11-28 |
+| Última actualización | 2026-11-29 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 6 — Cierre |
 | Estado de la fase actual | Pendiente (0/1 tareas completadas) |
 | Progreso global | 16/17 tareas completadas |
-| Ejecución en esta sesión | T-16 cerrada: commit `5b8d850`, fusión `--ff-only` en `main` y `git push origin main` (`1131d9f..5b8d850`). CI de GitHub: run `46223950545`, evento `push`, conclusión `success`; `Verify with Maven` y `Build Docker image` en verde. El usuario eligió verificar solo con push a `main`; el trigger `pull_request` queda sin ejecutar |
+| Ejecución en esta sesión | Registro documental del 2026-11-29: D10 resuelta como A-20 y convertida en T-22; T-19, T-20 y T-21 aprobadas; orden de ejecución acordado T-22 → T-21 → T-19 → T-20. Sin cambios de código, sin tests nuevos y sin commit, fusión ni push |
 
-T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente**. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17 y todas están pendientes de ejecución en el orden T-22 → T-21 → T-19 → T-20.
 
 ## Bloqueos
 
@@ -24,10 +24,10 @@ T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente**. El push a 
 - Ninguno derivado de T-14 ni T-15: T-14 (`9208454`) y T-15 (`2f8b657`) quedaron fusionadas en `main` y publicadas con el push a `5b8d850`. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
 - T-16 quedó verificada con el trigger `push` a `main` (run `46223950545`, `success`). Queda como limitación documentada que el trigger `pull_request` no se ejecutó: el usuario optó por no abrir PR de prueba. Esto no bloquea T-17.
 - Hallazgo documental para T-17: `README.md` todavía afirma en la sección de comandos que `mvnw` tiene modo `100644`, pero T-18 dejó `100755` en el índice. No se corrigió en T-16 para no mezclar objetivos; T-17 debe alinear esa frase con el código ejecutable.
-- Ninguna decisión nueva: D10 sigue pendiente para una tarea futura; T-19, T-20 y T-21 continúan como propuestas no aprobadas.
+- No quedan decisiones pendientes: D10 se resolvió el 2026-11-29 como A-20 y su ejecución es T-22. T-19, T-20 y T-21 quedaron aprobadas; las cuatro están pendientes de ejecución y no bloquean el estado actual del repositorio.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - La limitación de MySQL quedó resuelta para el arranque `prod`: T-15 levantó MySQL 8 con Compose y verificó `V1`–`V3`, seed, registro y lectura con JWT. No se probó contra una instancia MySQL externa al host ni contra la BD `db_hyt3` del perfil `dev`.
-- Hallazgo de T-15 (propuesta no aprobada): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devuelven `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` captura `Exception` de forma genérica. Se propone T-21 para mapear la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exige aprobación para cambiar contratos de v1.
+- Hallazgo de T-15 (aprobado como T-21): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devuelven `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` captura `Exception` de forma genérica. T-21 mapeará la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exige aprobación para cambiar contratos de v1, concedida el 2026-11-29.
 - El problema del modo `100644` de `mvnw` quedó resuelto en T-18: el índice registra `100755`, `./mvnw -v` funciona directamente y el cambio quedó commiteado como `4b4402e` con fusión autorizada en `main`. Las verificaciones anteriores usaron `bash ./mvnw` porque entonces el permiso aún no estaba aplicado; T-18 ya no bloquea T-16 ni la verificación final de T-17.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
@@ -40,11 +40,12 @@ T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente**. El push a 
 | D2 — Pago simulado o real | T-11 | Resuelta como A-13: se mantiene el cierre de carrito actual |
 | D4 — Visibilidad de analítica | T-10 | Resuelta como A-10: `analytics:read` solo para `ADMIN` |
 | D5 — Definición de métricas | T-10 | Resuelta como A-11: completados, mes/año y unidades |
-| D6 — Contratos de respuesta | T-13 | Aplicada como A-17: v1 documentado en OpenAPI sin cambios; V2 queda como T-20 propuesta |
+| D6 — Contratos de respuesta | T-13, T-19, T-20 | Aplicada como A-17: v1 documentado en OpenAPI sin cambios; T-19 congela v1 byte a byte y T-20 crea la V2 aprobada |
 | A-18 — CORS (decisión nueva, revisada) | T-13 | Aplicada: `CORS_ALLOWED_ORIGINS` por lista separada por comas; default `http://localhost:4200` en `dev`/`test`; `prod` sin default y sin `*`; `Authorization`/`Content-Type` explícitos y `Location` expuesto |
 | A-19 — Swagger (decisión nueva) | T-13 | Aplicada: público por ahora, sin restricción por perfil |
+| A-20 — Carrito activo único (decisión nueva) | T-22 | Aprobada el 2026-11-29: ejecución en T-22 con `V4`, limpieza sin borrar items y `409` controlado |
 | D7 — Endpoints de métricas de archivos | T-07, T-15 | Resuelta como A-08: solo en `dev`/`metrics` |
-| D10 — Carrito activo único por usuario | T-11 (fuera de alcance), futura | Pendiente: hoy solo es una convención del servicio, sin constraint en `V1` |
+| D10 — Carrito activo único por usuario | T-22 (antes de T-20) | Resuelta el 2026-11-29 como A-20: `V4` con columna generada e índice único, limpieza de duplicados y `409` controlado |
 | D11 — Limpieza de fila `Image` | T-12 | Resuelta como A-14: borrar en borrado y reemplazo |
 | D12 — Fallo de Cloudinary | T-12 | Resuelta como A-15: remoto en transacción, rollback y `500` |
 | D13 — `extractPublicId` | T-12 | Resuelta como A-16: canónica + transformación/versión/firma, fallo explícito |
@@ -65,9 +66,9 @@ D1 quedó resuelta el 2026-11-28 como A-12: se conserva la sobrescritura de cant
 
 D2 quedó resuelta el 2026-11-28 como A-13: `/api/cart/pay/{userId}` sigue siendo un checkout simulado que marca el carrito activo como completado y crea otro vacío. No se añaden órdenes, pasarela ni secretos.
 
-D10 se creó el 2026-11-28 y sigue pendiente: garantizar un único carrito activo por usuario en base de datos requiere una decisión de mecanismo y de limpieza de duplicados. Se acordó dejarlo fuera de T-11; hoy `getActiveCart()` solo toma el primero con `findFirst()` y `V1` no define constraint.
+D10 se creó el 2026-11-28 y se resolvió el 2026-11-29 como A-20: garantizar un único carrito activo por usuario en base de datos se hará con una columna generada e índice único en `V4`, conservando el carrito más antiguo y marcando los duplicados como completados sin borrar items; un segundo carrito activo devolverá `409` controlado. Se ejecutará en T-22. Hoy `getActiveCart()` sigue tomando el primero con `findFirst()` y `V1` no define constraint.
 
-D6 quedó resuelta el 2026-11-28 como A-17: se conservan `producId`, códigos y formatos de v1, y la estandarización se hará en una V2 separada propuesta como T-20. T-13 documentará las irregularidades sin modificarlas; T-19 solo sería válida en v1 si el JSON no cambia.
+D6 quedó resuelta el 2026-11-28 como A-17: se conservan `producId`, códigos y formatos de v1, y la estandarización se hará en la V2 aprobada como T-20. T-13 documentó las irregularidades sin modificarlas; T-19 conservará el JSON de v1 byte a byte y T-20 usará `PagedModel` solo en V2.
 
 A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por comas, con default `http://localhost:4200` en `dev`/`test` y sin default en `prod`, donde `*` está prohibido y la ausencia de la variable hace fallar el arranque; declara `Authorization` y `Content-Type`, expone `Location` y mantiene `allowCredentials=false`. La redacción inicial con default `*` fue descartada antes de ejecutar T-13 por ser fail-open. A-19 decide mantener Swagger/OpenAPI público por ahora, sin restricción por perfil ni autoridad. Ambas son decisiones nuevas, no numeradas como D en el plan original, y se ejecutarán en T-13.
 
@@ -93,9 +94,10 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-16 | 5 | P1 | Completada | Commit `5b8d850`, push a `main`; CI `success` (run `46223950545`). Trigger `pull_request` no ejecutado por decisión del usuario |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
 | T-18 | 0 | P1 | Completada | Commit `4b4402e`; fusión autorizada en `main`; desbloquea T-16 y la verificación final de T-17 |
-| T-19 | 3 | P2 | Propuesta (no aprobada) | Requiere aprobación; en v1 solo si el JSON es idéntico |
-| T-20 | 3+ | P2 | Propuesta (no aprobada) | Requiere aprobación del contrato V2 derivado de A-17 |
-| T-21 | 3+ | P2 | Propuesta (no aprobada) | Hallazgo de T-15: rutas inexistentes responden `500`; requiere aprobación por A-17 |
+| T-19 | 3 | P2 | Aprobada (pendiente de ejecución) | Aprobada el 2026-11-29; JSON de v1 idéntico byte a byte |
+| T-20 | 3+ | P2 | Aprobada (pendiente de ejecución) | Contrato V2 aprobado el 2026-11-29; después de T-19, T-21 y T-22 |
+| T-21 | 3+ | P2 | Aprobada (pendiente de ejecución) | Hallazgo de T-15; excepción autorizada a A-17 el 2026-11-29 |
+| T-22 | 2/3 | P1 | Aprobada (pendiente de ejecución) | Ejecución de A-20; debe ir antes de T-20 |
 
 Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
 
@@ -112,11 +114,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **1** | **0** | **16** |
 
-T-18 está completada pero no se incluye en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 no se incluyen por ser propuestas no aprobadas.
+T-18 está completada pero no se incluye en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 están aprobadas pero siguen sin contabilizarse, igual que T-22. El conteo de fases no cambia porque esta sesión solo registró decisiones.
 
 ## Próxima acción sugerida
 
-T-16 quedó cerrada con el push a `main` y la CI en verde; no se abrió PR de prueba, por decisión del usuario. La siguiente tarea es **T-17 — README definitivo y checklist de PR**, que debe corregir la frase desactualizada sobre el modo de `mvnw`. D10 continúa pendiente para una tarea futura; T-19, T-20 y T-21 siguen como propuestas no aprobadas. El push de `5b8d850` publicó también el commit de T-18 (`4b4402e`) y el resto de commits pendientes.
+T-16 quedó cerrada con el push a `main` y la CI en verde; no se abrió PR de prueba, por decisión del usuario. T-17 sigue pendiente, pero el usuario indicó que no la tocará por ahora. Las siguientes tareas aprobadas son **T-22 (D10/A-20) → T-21 → T-19 → T-20**, en ese orden, y ninguna ha empezado. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes.
 
 ## Registro de ejecución
 
@@ -322,6 +324,15 @@ T-16 quedó cerrada con el push a `main` y la CI en verde; no se abrió PR de pr
 - **Rama utilizada:** `ci/t16-github-actions-ci`, fusionada en `main`.
 - **Pendientes/bloqueos:** no queda commit ni push pendiente para T-16. Limitación: el trigger `pull_request` no fue ejecutado; el usuario eligió verificar solo con push a `main`. Pendiente corregir en T-17 la frase desactualizada del README sobre el modo de `mvnw`. No hay decisiones técnicas nuevas: D10 sigue pendiente y T-19/T-20/T-21 continúan sin aprobación.
 
+### Registro de aprobaciones del 2026-11-29 (solo documentación)
+
+- **Estado:** decisiones y tareas registradas; sin código, tests nuevos, commit, fusión ni push.
+- **Rama:** `docs/approvals-d10-t19-t20-t21` (creada desde `main` en `0628b37`, con `origin/main` sin cambios tras `git fetch`).
+- **Cambios realizados:** D10 quedó resuelta como **A-20** en `PROJECT_DECISIONS.md`: migración `V4` con columna generada e índice `UNIQUE`, limpieza conservando el carrito activo más antiguo y marcando los duplicados como `completed=true` sin borrar `cart_item`, y `409` controlado vía `GlobalExceptionHandler` al intentar un segundo carrito activo. T-19, T-20 y T-21 pasaron de propuestas a **aprobadas** en `PROJECT_PLAN.md`. Se añadió **T-22** como ejecución de A-20, con `V4`, `CartServiceImpl`, `GlobalExceptionHandler` y tests. Se registró el orden acordado **T-22 → T-21 → T-19 → T-20**, con `PagedModel` incluido en T-20 y DTO propio en T-19. Se alinearon las verificaciones de T-19/T-20/T-21 con `./mvnw` y se actualizaron criterios, riesgos, dependencias y tablas de `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`.
+- **Archivos afectados:** `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md`. Sin cambios en `README.md`, código, `pom.xml`, configuración, migraciones ni contratos.
+- **Verificaciones:** `git status --short --branch` y `git rev-parse HEAD origin/main` antes de crear la rama; working tree limpio y ambos en `0628b37`. `git diff --check` al cierre. No se ejecutó `clean verify` porque no hay cambios de código ni de configuración.
+- **Pendientes/bloqueos:** cambios sin commitear a la espera de autorización. T-17 sigue pendiente y fuera de alcance por indicación del usuario. A-02 rige salvo las excepciones autorizadas en A-20 (409) y T-21 (404); A-17 sigue conservando el resto de contratos de v1.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -357,3 +368,5 @@ T-16 quedó cerrada con el push a `main` y la CI en verde; no se abrió PR de pr
 | 2026-11-28 | Hallazgo de T-15 documentado como propuesta T-21 en `PROJECT_PLAN.md`: las rutas inexistentes responden `500` por el handler genérico. No se corrige sin aprobación porque A-17 conserva los contratos de v1. |
 | 2026-11-28 | T-18 completada en `chore/t18-mvnw-executable` (`4b4402e`): modo de `mvnw` cambiado a `100755` en el índice, sin cambios de contenido; `./mvnw -v` y `clean verify` (84 tests) verificados sin `bash` ni `chmod`. Commit y fusión en `main` autorizados por el usuario; sin push; T-16 queda desbloqueada. |
 | 2026-11-28 | T-16 completada en `ci/t16-github-actions-ci` (`5b8d850`): workflow con PR/push a `main`, JDK 17, `clean verify` (84 tests) y `docker build` sin publicar imagen. Commit y fusión en `main` con `--ff-only`; push autorizado a `origin/main` (`1131d9f..5b8d850`) que publicó también los commits pendientes anteriores. CI de GitHub: run `46223950545`, evento `push`, `success`; trigger `pull_request` no ejecutado por decisión del usuario. Fase 5 completada; siguiente T-17. |
+| 2026-11-29 | El usuario aprueba D10: se aplica el constraint de carrito activo único con `V4`, columna generada e índice único; duplicados se limpian conservando el más antiguo sin borrar items; segundo carrito activo devuelve `409` controlado. Se registra como A-20, sin código. |
+| 2026-11-29 | El usuario aprueba T-19 (DTO propio byte a byte en v1), T-20 (V2 con `/api/v2`, envelope `data`, `id`, `PagedModel` y todas las rutas de negocio) y T-21 (`404` para rutas inexistentes). Se crea T-22 para ejecutar A-20 y se acuerda el orden T-22 → T-21 → T-19 → T-20. Solo documentación en `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin commit ni push. |
