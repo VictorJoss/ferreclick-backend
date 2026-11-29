@@ -153,7 +153,7 @@ Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las corr
 
 T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resueltas como A-10 y A-11. D1 y D2 quedaron resueltas como A-12 y A-13, por lo que T-11 pudo ejecutarse sin cambiar reglas de negocio. D11, D12 y D13 quedaron resueltas como A-14, A-15 y A-16, de modo que T-12 pudo ejecutarse sin cambiar contratos. D6 quedó resuelta como A-17: T-13 puede ejecutarse documentando v1 sin modificar contratos. A-18 fija CORS con orígenes explícitos en `prod` y A-19 fija la visibilidad de Swagger para esa tarea. D10 sigue pendiente para una tarea futura.
 
-Hallazgo de T-02: `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. T-18 fue propuesta como prerrequisito de T-16 y aprobada por el usuario el 2026-11-28; queda pendiente de ejecución. No modifica el total de 17 tareas aprobadas.
+Hallazgo de T-02: `mvnw` estaba versionado con modo `100644`, por lo que `./mvnw` fallaba con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. T-18 fue propuesta como prerrequisito de T-16, aprobada por el usuario y ejecutada el 2026-11-28 en `chore/t18-mvnw-executable` (`4b4402e`): el modo en el índice pasó a `100755`. No modifica el total de 17 tareas aprobadas.
 
 Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, estabilizar el formato en v1 solo sería aceptable si el JSON resultante es idéntico; si cambia, debe hacerse en la V2 propuesta en T-20. No modifica el total de 17 tareas aprobadas.
 
@@ -331,11 +331,11 @@ Hallazgo de T-15 (propuesta no aprobada): una ruta inexistente devuelve `500` co
 - **Criterios de aceptación:** una persona nueva puede arrancar el sistema siguiendo solo el README.
 - **Verificación:** revisión en sesión independiente sin contexto previo.
 
-### T-18 — Permiso de ejecución de `mvnw` (aprobada, pendiente de ejecución)
+### T-18 — Permiso de ejecución de `mvnw` (completada)
 
 - **Objetivo:** que los comandos documentados `./mvnw ...` funcionen en un checkout limpio.
 - **Descripción:** cambiar el modo de `mvnw` de `100644` a `100755` en el índice de Git y verificar `git ls-files -s mvnw`. No cambia el contenido del script ni las dependencias.
-- **Prioridad:** P1. **Fase:** 0 (aprobada por el usuario el 2026-11-28; pendiente de ejecución).
+- **Prioridad:** P1. **Fase:** 0 (aprobada y ejecutada por el usuario el 2026-11-28).
 - **Archivos:** `mvnw` (solo metadatos de modo).
 - **Dependencias:** ninguna; debe resolverse antes de T-16 y de la verificación final de T-17.
 - **Criterios de aceptación:** `./mvnw -v` funciona sin `bash` ni `chmod` previos.

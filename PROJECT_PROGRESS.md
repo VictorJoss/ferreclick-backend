@@ -10,12 +10,12 @@
 |---|---|
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
-| Fase actual | Fase 4 — Portabilidad |
-| Estado de la fase actual | Completada (2/2 tareas completadas y fusionadas en `main`) |
+| Fase actual | Fase 5 — CI |
+| Estado de la fase actual | Pendiente (0/1 tareas completadas) |
 | Progreso global | 15/17 tareas completadas |
-| Ejecución en esta sesión | T-15 implementada y verificada en `chore/t15-docker-compose-variables`: `docker-compose.yml` con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; `down -v && up --build` aplicó V1–V3 en MySQL real, registro `201`, login `200` y lectura con JWT `200`; `bash ./mvnw -B -ntp clean verify` con 84 tests en verde. Commit `2f8b657`, fusionada en `main` con `--ff-only`; sin push |
+| Ejecución en esta sesión | T-18 ejecutada y verificada en `chore/t18-mvnw-executable`: el modo versionado de `mvnw` pasó de `100644` a `100755` en el índice, sin cambios de contenido. `git ls-files -s mvnw` devuelve `100755`, `./mvnw -v` funciona sin `bash` ni `chmod` y `./mvnw -B -ntp clean verify` pasa con 84 tests. Commit `4b4402e`; fusión en `main` autorizada y ejecutada a continuación; sin push |
 
-T-01 a T-15 quedan completadas/verificadas. T-14 quedó commiteada como `9208454` y fusionada en `main`. T-16 y T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 está aprobada por el usuario y pendiente de ejecución (no contabilizada en las 17 tareas del plan). T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-15 quedan completadas/verificadas. T-14 quedó commiteada como `9208454` y fusionada en `main`. T-16 y T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan); fusión en `main` autorizada y ejecutada a continuación; solo falta el push, que requiere autorización. T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
@@ -26,7 +26,7 @@ T-01 a T-15 quedan completadas/verificadas. T-14 quedó commiteada como `9208454
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - La limitación de MySQL quedó resuelta para el arranque `prod`: T-15 levantó MySQL 8 con Compose y verificó `V1`–`V3`, seed, registro y lectura con JWT. No se probó contra una instancia MySQL externa al host ni contra la BD `db_hyt3` del perfil `dev`.
 - Hallazgo de T-15 (propuesta no aprobada): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devuelven `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` captura `Exception` de forma genérica. Se propone T-21 para mapear la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exige aprobación para cambiar contratos de v1.
-- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. T-18 está aprobada por el usuario (2026-11-28) y pendiente de ejecución; debe resolverse antes de T-16 y de la verificación final de T-17.
+- El problema del modo `100644` de `mvnw` quedó resuelto en T-18: el índice registra `100755`, `./mvnw -v` funciona directamente y el cambio quedó commiteado como `4b4402e` con fusión autorizada en `main`. Las verificaciones anteriores usaron `bash ./mvnw` porque entonces el permiso aún no estaba aplicado; T-18 ya no bloquea T-16 ni la verificación final de T-17.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
 ### Decisiones que afectan tareas
@@ -90,7 +90,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-15 | 4 | P1 | Completada | Commit `2f8b657`, fusionada en `main`, sin push |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
-| T-18 | 0 | P1 | Aprobada (pendiente de ejecución) | Aprobada por usuario 2026-11-28; precede a T-16 y verificación final de T-17 |
+| T-18 | 0 | P1 | Completada | Commit `4b4402e`; fusión autorizada en `main`; desbloquea T-16 y la verificación final de T-17 |
 | T-19 | 3 | P2 | Propuesta (no aprobada) | Requiere aprobación; en v1 solo si el JSON es idéntico |
 | T-20 | 3+ | P2 | Propuesta (no aprobada) | Requiere aprobación del contrato V2 derivado de A-17 |
 | T-21 | 3+ | P2 | Propuesta (no aprobada) | Hallazgo de T-15: rutas inexistentes responden `500`; requiere aprobación por A-17 |
@@ -110,11 +110,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **2** | **0** | **15** |
 
-T-18 está aprobada pero no se incluye en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 no se incluyen por ser propuestas no aprobadas.
+T-18 está completada pero no se incluye en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 no se incluyen por ser propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Tras T-15, la siguiente tarea a ejecutar es **T-18 — Permiso de ejecución de `mvnw`** (P1, aprobada por el usuario, Fase 0). Es un cambio de metadatos sin dependencias y debe resolverse antes de T-16 y de la verificación final de T-17. Después corresponde **T-16 — GitHub Actions CI**. D10 continúa pendiente para una tarea futura; T-19, T-20 y T-21 siguen como propuestas no aprobadas.
+Tras T-18, la siguiente tarea a ejecutar es **T-16 — GitHub Actions CI** (P1, Fase 5), que puede usar `./mvnw` directamente. Después corresponde **T-17 — README definitivo y checklist de PR**. D10 continúa pendiente para una tarea futura; T-19, T-20 y T-21 siguen como propuestas no aprobadas. T-18 quedó commiteada como `4b4402e`; solo falta el push, que requiere autorización.
 
 ## Registro de ejecución
 
@@ -295,7 +295,18 @@ Tras T-15, la siguiente tarea a ejecutar es **T-18 — Permiso de ejecución de 
 - **Resultados:** BUILD SUCCESS; 84 tests, 0 fallos, 0 errores, 0 omitidos. Los logs confirman perfil `prod`, la migración de `db_hyt3` a las versiones 1, 2 y 3, `Successfully applied 3 migrations ... now at version v3` y `Started FerreclickBackendApplication`. MySQL devolvió los 2 roles y los 12 permisos sembrados. `db` pasó a `healthy` antes de iniciar `app`. No hay regresiones en caracterización, analítica, seed, CORS ni contexto.
 - **Hallazgo:** `/api/contar-lineas` en `prod` y una ruta inexistente cualquiera devuelven `500` con el cuerpo genérico porque `@ExceptionHandler(Exception.class)` captura la excepción de “sin handler”. Es un comportamiento previo, no introducido por T-15. Se documenta como T-21 propuesta en `PROJECT_PLAN.md`; no se corrigió porque A-17 exige aprobación para cambiar contratos de v1.
 - **Commit y fusión:** `2f8b657` — `feat(docker): add Compose stack with MySQL for T-15`. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
-- **Pendientes/bloqueos:** queda pendiente el push, que requiere autorización. Las credenciales de Cloudinary siguen siendo dummy, por lo que no se probaron subidas reales. T-18 continúa aprobada y pendiente antes de T-16; D10 sigue pendiente; T-19, T-20 y T-21 son propuestas no aprobadas.
+- **Pendientes/bloqueos:** queda pendiente el push, que requiere autorización. Las credenciales de Cloudinary siguen siendo dummy, por lo que no se probaron subidas reales. En ese momento T-18 continuaba aprobada y pendiente; se ejecutó después. D10 sigue pendiente; T-19, T-20 y T-21 son propuestas no aprobadas.
+
+### T-18 — Permiso de ejecución de `mvnw`
+
+- **Estado:** completada, verificada y commiteada como `4b4402e`; fusión en `main` autorizada y ejecutada a continuación; sin push.
+- **Rama:** `chore/t18-mvnw-executable` (creada desde `main` en `41ac054`).
+- **Cambios realizados:** el modo versionado de `mvnw` pasó de `100644` a `100755` en el índice de Git. No se cambió el contenido del script, el working tree ni las dependencias. Los documentos `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` reflejan la ejecución.
+- **Archivos afectados:** `mvnw` (solo metadatos). Documentación de proceso: `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md`.
+- **Tests ejecutados:** `env -u ... ./mvnw -B -ntp clean verify` con las ocho variables externas eliminadas (84 tests); no se añadieron tests porque la tarea solo cambia metadatos de Git. Verificaciones adicionales: `git ls-files -s mvnw`, `git diff --cached --summary`, `git diff --cached --check`, `git diff --check` y `./mvnw -v`.
+- **Resultados:** el índice registra `100755 19529ddf8c6eaa08c5c75ff80652d21ce4b72f8c 0\tmvnw`; el diff en stage contiene solo `mode change 100644 => 100755 mvnw` y no hay errores de whitespace. `./mvnw -v` devolvió Maven 3.9.9 y Java 21 sin `bash` ni `chmod` adicionales; `clean verify` terminó en BUILD SUCCESS con 84 tests, 0 fallos, 0 errores y 0 omitidos. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`. Criterios de aceptación cumplidos.
+- **Commit:** `4b4402e` — `chore: make mvnw executable for T-18` (solo cambio de modo). El usuario autorizó el commit y la fusión en `main`, que se ejecuta a continuación con `--ff-only`; no se hizo push.
+- **Pendientes/bloqueos:** queda pendiente solo el push, que requiere autorización. T-16 ya puede usar `./mvnw` directamente. D10 sigue pendiente; T-19, T-20 y T-21 continúan como propuestas no aprobadas.
 
 ## Historial de actualizaciones
 
@@ -330,3 +341,4 @@ Tras T-15, la siguiente tarea a ejecutar es **T-18 — Permiso de ejecución de 
 | 2026-11-28 | T-18 aprobada por el usuario para ejecución separada (sin tocar código en esta sesión). Se actualizan `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` para reflejar aprobación pendiente de ejecución; T-18 debe resolverse antes de T-16 y de la verificación final de T-17. No se actualiza `PROJECT_AUDIT.md`. |
 | 2026-11-28 | T-15 completada en `chore/t15-docker-compose-variables` (`2f8b657`): Compose con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; arranque desde volúmenes vacíos con V1–V3, seed, registro `201`, login `200`, lectura con JWT `200` y `clean verify` con 84 tests en verde. Fusionada en `main` con `--ff-only`, sin push; fase 4 completada. |
 | 2026-11-28 | Hallazgo de T-15 documentado como propuesta T-21 en `PROJECT_PLAN.md`: las rutas inexistentes responden `500` por el handler genérico. No se corrige sin aprobación porque A-17 conserva los contratos de v1. |
+| 2026-11-28 | T-18 completada en `chore/t18-mvnw-executable` (`4b4402e`): modo de `mvnw` cambiado a `100755` en el índice, sin cambios de contenido; `./mvnw -v` y `clean verify` (84 tests) verificados sin `bash` ni `chmod`. Commit y fusión en `main` autorizados por el usuario; sin push; T-16 queda desbloqueada. |
