@@ -378,7 +378,8 @@ T-20 sigue pendiente y es la siguiente tarea aprobada: contrato V2 con verificac
 - **Tests ejecutados:** ninguno. La sesión es exclusivamente documental; no se generaron artefactos ni se descargaron dependencias.
 - **Verificaciones:** `git status --short --branch`, `git rev-parse HEAD origin/main` y `git fetch origin --prune` antes de crear la rama; working tree limpio y sin novedades en remoto. `git diff --check` al cierre.
 - **Resultado:** T-20 queda con verificación en dos niveles; T-23 queda aprobada, pendiente de ejecución y sin contabilizarse en las 17 tareas originales.
-- **Pendientes/bloqueos:** se requiere autorización para ejecutar T-20; T-17 permanece diferida por indicación del usuario. El trigger `pull_request` de CI sigue sin probarse y su validación quedó diferida a T-23 con autorización explícita. No se hizo commit ni push.
+- **Commit y fusión:** `036ac14` — `docs: record T-20 MySQL verification and approve T-23`, fusionado en `main` con `--ff-only`; sin push.
+- **Pendientes/bloqueos:** se requiere autorización para ejecutar T-20; T-17 permanece diferida por indicación del usuario. El trigger `pull_request` de CI sigue sin probarse y su validación quedó diferida a T-23 con autorización explícita. Sin push autorizado.
 
 ## Historial de actualizaciones
 
@@ -420,4 +421,4 @@ T-20 sigue pendiente y es la siguiente tarea aprobada: contrato V2 con verificac
 | 2026-11-29 | T-22 completada en `fix/t22-carrito-activo-unico`: `V4` con columna generada e índice único, limpieza de duplicados sin borrar items y `409` controlado. `clean verify` con 91 tests en verde y validación adicional en MySQL 8 con arranque `prod` sobre base limpia. Commit `d49c650` fusionado en `main` con `--ff-only`; sin push. Siguiente tarea T-21. |
 | 2026-11-29 | T-21 completada en `fix/t21-rutas-inexistentes-404`: handler de rutas no registradas en `GlobalExceptionHandler`, tests MVC con perfiles `test`, `dev` y `prod` y README actualizado. `clean verify` con 96 tests en verde y sin secretos; sin push. Siguiente tarea T-19. |
 | 2026-11-29 | T-19 completada en `refactor/t19-paginacion-estable`: DTO `PageResponse` para los dos listados paginados, JSON de v1 congelado byte a byte en tres tests y README actualizado. `clean verify` con 99 tests en verde y sin secretos; desaparece el aviso de serialización de `PageImpl`. Commit `f89bbd5` fusionado en `main` con `--ff-only`, sin push. Siguiente tarea T-20. |
-| 2026-11-29 | Se acuerda la validación real de T-20 con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético, y se aprueba T-23 para integrar MySQL en CI en un job separado tras T-16 y T-20. Solo documentación en `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin código, commit ni push. |
+| 2026-11-29 | Se acuerda la validación real de T-20 con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético, y se aprueba T-23 para integrar MySQL en CI en un job separado tras T-16 y T-20. Solo documentación en `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin código. Commit `036ac14` fusionado en `main` con `--ff-only`; sin push. |
