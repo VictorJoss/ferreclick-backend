@@ -10,19 +10,19 @@
 |---|---|
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
-| Fase actual | Fase 5 — CI |
-| Estado de la fase actual | T-16 implementada y verificada localmente; verificación remota pendiente (1 en curso, 0 completadas) |
-| Progreso global | 15/17 tareas completadas; T-16 en curso |
-| Ejecución en esta sesión | T-16 implementada en `ci/t16-github-actions-ci`: `.github/workflows/ci.yml` con checkout, JDK 17, `./mvnw -B -ntp clean verify` y `docker build` sin push. Verificado localmente con 84 tests y build de imagen exitoso; pendiente de commit, push/PR y ejecución real en GitHub |
+| Fase actual | Fase 6 — Cierre |
+| Estado de la fase actual | Pendiente (0/1 tareas completadas) |
+| Progreso global | 16/17 tareas completadas |
+| Ejecución en esta sesión | T-16 cerrada: commit `5b8d850`, fusión `--ff-only` en `main` y `git push origin main` (`1131d9f..5b8d850`). CI de GitHub: run `46223950545`, evento `push`, conclusión `success`; `Verify with Maven` y `Build Docker image` en verde. El usuario eligió verificar solo con push a `main`; el trigger `pull_request` queda sin ejecutar |
 
-T-01 a T-15 quedan completadas/verificadas. T-16 está implementada y verificada en local, pero no se marca como completada hasta comprobar el workflow en GitHub: requiere push y un PR de prueba, ambos sujetos a autorización. T-17 sigue **Pendiente**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan); fusión en `main` autorizada y ejecutada a continuación; solo falta el push, que requiere autorización. T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente**. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno derivado de T-14 ni T-15: T-14 quedó commiteada como `9208454` y T-15 como `2f8b657`, ambas fusionadas en `main`; solo falta el push, que requiere autorización. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
-- T-16 está verificada en local pero no puede cerrarse sin el workflow ejecutándose en GitHub: el criterio «CI verde en PR y `main`» exige push y un PR de prueba, acciones no autorizadas en esta sesión. Tampoco hay commit de T-16; se hará solo con autorización explícita.
+- Ninguno derivado de T-14 ni T-15: T-14 (`9208454`) y T-15 (`2f8b657`) quedaron fusionadas en `main` y publicadas con el push a `5b8d850`. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
+- T-16 quedó verificada con el trigger `push` a `main` (run `46223950545`, `success`). Queda como limitación documentada que el trigger `pull_request` no se ejecutó: el usuario optó por no abrir PR de prueba. Esto no bloquea T-17.
 - Hallazgo documental para T-17: `README.md` todavía afirma en la sección de comandos que `mvnw` tiene modo `100644`, pero T-18 dejó `100755` en el índice. No se corrigió en T-16 para no mezclar objetivos; T-17 debe alinear esa frase con el código ejecutable.
 - Ninguna decisión nueva: D10 sigue pendiente para una tarea futura; T-19, T-20 y T-21 continúan como propuestas no aprobadas.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
@@ -82,15 +82,15 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-05 | 1 | P0 | Completada | Validada con H2; sin MySQL real |
 | T-06 | 1 | P1 | Completada | Limitación de H2 registrada |
 | T-07 | 2 | P0 | Completada | Arranque `prod` revalidado con MySQL 8 en T-15 |
-| T-08 | 2 | P1 | Completada | Sin push |
-| T-09 | 2 | P1 | Completada | Sin push |
-| T-10 | 2 | P1 | Completada | Commit `27bffa7`, fusionada en `main`, sin push |
-| T-11 | 2 | P1 | Completada | Sin push; D10 fuera de alcance |
-| T-12 | 2 | P2 | Completada | Commit `1132f99`, fusión autorizada, sin push; sin MySQL ni Cloudinary reales |
-| T-13 | 3 | P2 | Completada | Commits `f421595`/`399277c`; fusionada en `main`, sin push |
-| T-14 | 4 | P1 | Completada | Commit `9208454`, fusionada en `main`, sin push |
-| T-15 | 4 | P1 | Completada | Commit `2f8b657`, fusionada en `main`, sin push |
-| T-16 | 5 | P1 | En curso (implementada y verificada localmente) | Falta ejecución del workflow en GitHub; requiere push/PR autorizado |
+| T-08 | 2 | P1 | Completada | Publicada en `main` (`5b8d850`) |
+| T-09 | 2 | P1 | Completada | Publicada en `main` (`5b8d850`) |
+| T-10 | 2 | P1 | Completada | Commit `27bffa7`, publicada en `main` (`5b8d850`) |
+| T-11 | 2 | P1 | Completada | Publicada en `main` (`5b8d850`); D10 fuera de alcance |
+| T-12 | 2 | P2 | Completada | Commit `1132f99`, publicada en `main` (`5b8d850`); sin MySQL ni Cloudinary reales |
+| T-13 | 3 | P2 | Completada | Commits `f421595`/`399277c`; publicada en `main` (`5b8d850`) |
+| T-14 | 4 | P1 | Completada | Commit `9208454`, publicada en `main` (`5b8d850`) |
+| T-15 | 4 | P1 | Completada | Commit `2f8b657`, publicada en `main` (`5b8d850`) |
+| T-16 | 5 | P1 | Completada | Commit `5b8d850`, push a `main`; CI `success` (run `46223950545`). Trigger `pull_request` no ejecutado por decisión del usuario |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
 | T-18 | 0 | P1 | Completada | Commit `4b4402e`; fusión autorizada en `main`; desbloquea T-16 y la verificación final de T-17 |
 | T-19 | 3 | P2 | Propuesta (no aprobada) | Requiere aprobación; en v1 solo si el JSON es idéntico |
@@ -108,15 +108,15 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 2 | Correcciones | 0 | 0 | 6 |
 | 3 | API | 0 | 0 | 1 |
 | 4 | Portabilidad | 0 | 0 | 2 |
-| 5 | CI | 0 | 1 | 0 |
+| 5 | CI | 0 | 0 | 1 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **1** | **1** | **15** |
+| **Total** |  | **1** | **0** | **16** |
 
 T-18 está completada pero no se incluye en el conteo de las 17 tareas del plan original; T-19, T-20 y T-21 no se incluyen por ser propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-T-16 está implementada y verificada en local; para cerrarla falta autorización para hacer push y abrir un PR de prueba que confirme el workflow en GitHub. Después corresponde **T-17 — README definitivo y checklist de PR**, que también debe corregir la frase desactualizada sobre el modo de `mvnw`. D10 continúa pendiente para una tarea futura; T-19, T-20 y T-21 siguen como propuestas no aprobadas. T-18 quedó commiteada como `4b4402e`; solo falta el push, que requiere autorización.
+T-16 quedó cerrada con el push a `main` y la CI en verde; no se abrió PR de prueba, por decisión del usuario. La siguiente tarea es **T-17 — README definitivo y checklist de PR**, que debe corregir la frase desactualizada sobre el modo de `mvnw`. D10 continúa pendiente para una tarea futura; T-19, T-20 y T-21 siguen como propuestas no aprobadas. El push de `5b8d850` publicó también el commit de T-18 (`4b4402e`) y el resto de commits pendientes.
 
 ## Registro de ejecución
 
@@ -312,14 +312,15 @@ T-16 está implementada y verificada en local; para cerrarla falta autorización
 
 ### T-16 — GitHub Actions CI
 
-- **Estado:** implementada y verificada en local; pendiente de commit, push/PR y ejecución real en GitHub, por lo que todavía no se contabiliza como completada.
+- **Estado:** completada; verificada en local y en GitHub mediante el trigger `push` a `main`. El trigger `pull_request` no se ejecutó por decisión del usuario.
 - **Rama:** `ci/t16-github-actions-ci` (creada desde `main` en `994b7bf`).
+- **Commit, fusión y push:** `5b8d850` — `ci: add GitHub Actions workflow`; fusión en `main` con `--ff-only` y publicación con `git push origin main` (`1131d9f..5b8d850`).
 - **Cambios realizados:** añadido `.github/workflows/ci.yml` con `pull_request` y `push` a `main`, `permissions: contents: read` y un job `verify` en `ubuntu-latest`. El job usa `actions/checkout@v4`, `actions/setup-java@v4` con Temurin 17 y caché Maven, ejecuta `./mvnw -B -ntp clean verify` y `docker build -t ferreclick-backend:ci .`. No se publica la imagen ni se añaden secretos, lint, despliegue ni pasos ajenos al plan.
 - **Archivos afectados:** `.github/workflows/ci.yml` (nuevo). Documentación de proceso: `PROJECT_PROGRESS.md`. Sin cambios en código Java, `pom.xml`, `Dockerfile`, configuración ni contratos.
 - **Tests ejecutados:** `env -u ... ./mvnw -B -ntp clean verify` con las variables externas eliminadas (84 tests) y `docker build -t ferreclick-backend:ci .`. Verificaciones adicionales: `git diff --check` y `git diff --no-index --check /dev/null .github/workflows/ci.yml` sin errores de whitespace, y revisión manual del YAML.
-- **Resultados:** `clean verify` terminó en BUILD SUCCESS con 84 tests, 0 fallos, 0 errores y 0 omitidos, sin MySQL, Cloudinary ni variables de entorno. El build de Docker terminó con `Successfully tagged ferreclick-backend:ci` (imagen `905d61d69ecd`), sin push. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`. No hay parser YAML instalado en el entorno (PyYAML y Ruby no disponibles), por lo que la sintaxis se validó por revisión manual; la validación definitiva será la ejecución del workflow en GitHub.
-- **Rama utilizada:** `ci/t16-github-actions-ci`.
-- **Pendientes/bloqueos:** sin commit ni push autorizados; el criterio «CI verde en PR y `main`» queda pendiente hasta ejecutar el workflow en GitHub. Pendiente corregir en T-17 la frase desactualizada del README sobre el modo de `mvnw`. No hay decisiones nuevas: D10 sigue pendiente y T-19/T-20/T-21 continúan sin aprobación.
+- **Resultados:** `clean verify` terminó en BUILD SUCCESS con 84 tests, 0 fallos, 0 errores y 0 omitidos, sin MySQL, Cloudinary ni variables de entorno. El build de Docker terminó con `Successfully tagged ferreclick-backend:ci` (imagen `905d61d69ecd`); el workflow no publica imágenes. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`. No hay parser YAML instalado en el entorno (PyYAML y Ruby no disponibles), pero la ejecución real en GitHub validó la sintaxis del workflow: run `46223950545` (evento `push`, head `5b8d850`) terminó en `success`, con `Verify with Maven` y `Build Docker image` en verde.
+- **Rama utilizada:** `ci/t16-github-actions-ci`, fusionada en `main`.
+- **Pendientes/bloqueos:** no queda commit ni push pendiente para T-16. Limitación: el trigger `pull_request` no fue ejecutado; el usuario eligió verificar solo con push a `main`. Pendiente corregir en T-17 la frase desactualizada del README sobre el modo de `mvnw`. No hay decisiones técnicas nuevas: D10 sigue pendiente y T-19/T-20/T-21 continúan sin aprobación.
 
 ## Historial de actualizaciones
 
@@ -355,4 +356,4 @@ T-16 está implementada y verificada en local; para cerrarla falta autorización
 | 2026-11-28 | T-15 completada en `chore/t15-docker-compose-variables` (`2f8b657`): Compose con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; arranque desde volúmenes vacíos con V1–V3, seed, registro `201`, login `200`, lectura con JWT `200` y `clean verify` con 84 tests en verde. Fusionada en `main` con `--ff-only`, sin push; fase 4 completada. |
 | 2026-11-28 | Hallazgo de T-15 documentado como propuesta T-21 en `PROJECT_PLAN.md`: las rutas inexistentes responden `500` por el handler genérico. No se corrige sin aprobación porque A-17 conserva los contratos de v1. |
 | 2026-11-28 | T-18 completada en `chore/t18-mvnw-executable` (`4b4402e`): modo de `mvnw` cambiado a `100755` en el índice, sin cambios de contenido; `./mvnw -v` y `clean verify` (84 tests) verificados sin `bash` ni `chmod`. Commit y fusión en `main` autorizados por el usuario; sin push; T-16 queda desbloqueada. |
-| 2026-11-28 | T-16 implementada en `ci/t16-github-actions-ci`: workflow con PR/push a `main`, JDK 17, `clean verify` (84 tests) y `docker build` sin push. Verificada en local; pendiente de commit, push/PR y ejecución real en GitHub para marcarla como completada. |
+| 2026-11-28 | T-16 completada en `ci/t16-github-actions-ci` (`5b8d850`): workflow con PR/push a `main`, JDK 17, `clean verify` (84 tests) y `docker build` sin publicar imagen. Commit y fusión en `main` con `--ff-only`; push autorizado a `origin/main` (`1131d9f..5b8d850`) que publicó también los commits pendientes anteriores. CI de GitHub: run `46223950545`, evento `push`, `success`; trigger `pull_request` no ejecutado por decisión del usuario. Fase 5 completada; siguiente T-17. |
