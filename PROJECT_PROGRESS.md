@@ -15,7 +15,7 @@
 | Progreso global | 14/17 tareas completadas |
 | Ejecución en esta sesión | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17 → JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma que la imagen final no contiene fuentes ni secretos. Sin commit/fusión/push |
 
-T-01 a T-14 quedan completadas/verificadas (T-14 pendiente de commit/fusión). T-15..T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18, T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-14 quedan completadas/verificadas. T-15..T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 está aprobada por el usuario y pendiente de ejecución (no contabilizada en las 17 tareas del plan). T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
@@ -25,7 +25,7 @@ T-01 a T-14 quedan completadas/verificadas (T-14 pendiente de commit/fusión). T
 - Ninguna decisión nueva: D10 sigue pendiente para una tarea futura y T-20 continúa como propuesta separada para V2.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
-- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. Propuesta T-18 en `PROJECT_PLAN.md`, pendiente de aprobación.
+- `mvnw` está versionado con modo `100644`: `./mvnw` falla con `Permission denied`. Las verificaciones usaron `bash ./mvnw`. T-18 está aprobada por el usuario (2026-11-28) y pendiente de ejecución; debe resolverse antes de T-16 y de la verificación final de T-17.
 - Los cuatro documentos `PROJECT_*.md` están versionados desde `94bdd1d`; ya no hay limitación de continuidad por `.gitignore`.
 
 ### Decisiones que afectan tareas
@@ -89,7 +89,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
-| T-18 | 0 | P1 | Propuesta (no aprobada) | Requiere aprobación; precede a T-16 |
+| T-18 | 0 | P1 | Aprobada (pendiente de ejecución) | Aprobada por usuario 2026-11-28; precede a T-16 y verificación final de T-17 |
 | T-19 | 3 | P2 | Propuesta (no aprobada) | Requiere aprobación; en v1 solo si el JSON es idéntico |
 | T-20 | 3+ | P2 | Propuesta (no aprobada) | Requiere aprobación del contrato V2 derivado de A-17 |
 
@@ -108,11 +108,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **3** | **0** | **14** |
 
-T-18, T-19 y T-20 no se incluyen en el conteo: son propuestas no aprobadas.
+T-18 está aprobada pero no se incluye en el conteo de las 17 tareas del plan original; T-19 y T-20 no se incluyen por ser propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-Tras T-14, la siguiente tarea a ejecutar es **T-15 — Docker Compose y variables** (P1, Fase 4). Depende de T-04, T-05, T-07 y T-14, ya completadas/verificadas. D10 continúa pendiente para una tarea futura; T-18 (aprobada por el usuario, pendiente de ejecución separada) debe resolverse antes de T-16; T-19 y T-20 siguen como propuestas no aprobadas.
+Tras T-14, la siguiente tarea a ejecutar es **T-15 — Docker Compose y variables** (P1, Fase 4). Depende de T-04, T-05, T-07 y T-14, ya completadas/verificadas. D10 continúa pendiente para una tarea futura; T-18 está aprobada por el usuario y pendiente de ejecución separada, y debe resolverse antes de T-16; T-19 y T-20 siguen como propuestas no aprobadas.
 
 ## Registro de ejecución
 
@@ -312,4 +312,5 @@ Tras T-14, la siguiente tarea a ejecutar es **T-15 — Docker Compose y variable
 | 2026-11-28 | D6 resuelta por el usuario como A-17: conservar contratos v1 y estandarizar en V2 como tarea separada (T-20 propuesta). Se registran A-18 (CORS parametrizado por entorno) y A-19 (Swagger público por ahora). Solo documentación en `docs/t13-decisiones`; T-13 queda desbloqueada, sin código ni commit. |
 | 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*` por fail-open; `dev`/`test` usan `http://localhost:4200` y `prod` exige `CORS_ALLOWED_ORIGINS` sin comodín. Se actualizan `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md` y `PROJECT_AUDIT.md`; sin código ni commit. |
 | 2026-11-28 | T-13 completada en `feature/t13-api-openapi-cors` (`f421595`) y documentada en `399277c`: springdoc con esquema Bearer, Swagger público, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. `clean verify` con 84 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`, sin push; fase 3 completada. |
-| 2026-11-28 | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17, runtime JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma imagen final sin fuentes ni secretos. Sin Actuator y sin cambio de modo de `mvnw` en Git. Pendiente commit/fusión/push por autorización. Fase 4: 1/2. |
+| 2026-11-28 | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17, runtime JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma imagen final sin fuentes ni secretos. Sin Actuator y sin cambio de modo de `mvnw` en Git. Commiteada como `9208454` y fusionada en `main` con `--ff-only`; sin push. Fase 4: 1/2. |
+| 2026-11-28 | T-18 aprobada por el usuario para ejecución separada (sin tocar código en esta sesión). Se actualizan `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` para reflejar aprobación pendiente de ejecución; T-18 debe resolverse antes de T-16 y de la verificación final de T-17. No se actualiza `PROJECT_AUDIT.md`. |
