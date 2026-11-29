@@ -13,9 +13,9 @@
 | Fase actual | Fase 6 — Cierre |
 | Estado de la fase actual | Pendiente (0/1 tareas completadas) |
 | Progreso global | 16/17 tareas completadas |
-| Ejecución en esta sesión | T-19 implementada y verificada en `refactor/t19-paginacion-estable`: DTO propio `PageResponse` para los dos listados paginados, JSON de v1 congelado byte a byte en tres tests y README actualizado |
+| Ejecución en esta sesión | Solo documentación: se acordó la validación complementaria de T-20 con MySQL vía Docker Compose y se registró T-23 para integrar MySQL en CI; sin cambios de código |
 
-T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22, T-21 y T-19 quedaron completadas y verificadas; sigue pendiente T-20, en ese orden.
+T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22, T-21 y T-19 quedaron completadas y verificadas; sigue pendiente T-20, en ese orden. El 2026-11-29 se acordó además que T-20 incluirá una validación real con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético que sigue siendo la puerta automática, y que la integración de MySQL en CI se hará en T-23, aprobada como tarea separada tras T-16 y T-20.
 
 ## Bloqueos
 
@@ -98,6 +98,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-20 | 3+ | P2 | Aprobada (pendiente de ejecución) | Contrato V2 aprobado el 2026-11-29; después de T-19, T-21 y T-22 |
 | T-21 | 3+ | P2 | Completada | Hallazgo de T-15 resuelto; excepción autorizada a A-17 el 2026-11-29 |
 | T-22 | 2/3 | P1 | Completada | Commit `d49c650` fusionado en `main`; sin push |
+| T-23 | 5 | P1 | Aprobada (pendiente de ejecución) | CI con MySQL efímero; depende de T-16 y T-20 |
 
 Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
 
@@ -114,11 +115,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **1** | **0** | **16** |
 
-T-18, T-21 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19 y T-20 siguen aprobadas y sin contabilizarse. El conteo de fases no cambia porque ninguna de esas tareas pertenece a las 17 originales.
+T-18, T-21 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19, T-20 y T-23 siguen aprobadas y sin contabilizarse. El conteo de fases no cambia porque ninguna de esas tareas pertenece a las 17 originales.
 
 ## Próxima acción sugerida
 
-T-19 quedó completada, verificada y fusionada en `main` como `f89bbd5` desde la rama `refactor/t19-paginacion-estable`. La siguiente tarea aprobada es **T-20** (contrato V2), con T-21 y T-19 ya cerradas. T-17 sigue pendiente y diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes; T-22 sigue fusionada en `main` sin push.
+T-20 sigue pendiente y es la siguiente tarea aprobada: contrato V2 con verificación hermética más validación real con MySQL 8 mediante Docker Compose. Una vez cerrada, corresponde **T-23** para añadir MySQL efímero a CI en un job separado. T-17 permanece diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes; T-22, T-21 y T-19 están fusionadas en `main` sin push.
 
 ## Registro de ejecución
 
@@ -368,6 +369,17 @@ T-19 quedó completada, verificada y fusionada en `main` como `f89bbd5` desde la
 - **Rama utilizada:** `refactor/t19-paginacion-estable`; commit `f89bbd5` fusionado en `main` con `--ff-only`.
 - **Pendientes/bloqueos:** ninguno funcional. La siguiente tarea aprobada es T-20 (V2), que sí usará `PagedModel`; T-17 permanece diferida por indicación del usuario.
 
+### Acuerdo de verificación de T-20 y T-23 (solo documentación)
+
+- **Estado:** acuerdos registrados; sin código ni tests nuevos.
+- **Rama:** `docs/t20-verificacion-y-t23-ci` (creada desde `main` en `dc4a155`, con `origin/main` sin cambios tras `git fetch`).
+- **Cambios realizados:** T-20 incorpora una validación complementaria con MySQL 8 mediante Docker Compose, además del `clean verify` hermético que continúa siendo la puerta automática. Se aprueba T-23 para llevar MySQL efímero a CI en un job separado, sin modificar el job `verify` existente; el alcance detallado está en `PROJECT_PLAN.md`. No se crea ninguna decisión A-XX porque no cambian lógica de negocio, seguridad, datos ni contratos.
+- **Archivos afectados:** `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md`. Sin cambios en `README.md`, `AGENTS.md`, `PROJECT_DECISIONS.md`, código, configuración, CI ni migraciones.
+- **Tests ejecutados:** ninguno. La sesión es exclusivamente documental; no se generaron artefactos ni se descargaron dependencias.
+- **Verificaciones:** `git status --short --branch`, `git rev-parse HEAD origin/main` y `git fetch origin --prune` antes de crear la rama; working tree limpio y sin novedades en remoto. `git diff --check` al cierre.
+- **Resultado:** T-20 queda con verificación en dos niveles; T-23 queda aprobada, pendiente de ejecución y sin contabilizarse en las 17 tareas originales.
+- **Pendientes/bloqueos:** se requiere autorización para ejecutar T-20; T-17 permanece diferida por indicación del usuario. El trigger `pull_request` de CI sigue sin probarse y su validación quedó diferida a T-23 con autorización explícita. No se hizo commit ni push.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -408,3 +420,4 @@ T-19 quedó completada, verificada y fusionada en `main` como `f89bbd5` desde la
 | 2026-11-29 | T-22 completada en `fix/t22-carrito-activo-unico`: `V4` con columna generada e índice único, limpieza de duplicados sin borrar items y `409` controlado. `clean verify` con 91 tests en verde y validación adicional en MySQL 8 con arranque `prod` sobre base limpia. Commit `d49c650` fusionado en `main` con `--ff-only`; sin push. Siguiente tarea T-21. |
 | 2026-11-29 | T-21 completada en `fix/t21-rutas-inexistentes-404`: handler de rutas no registradas en `GlobalExceptionHandler`, tests MVC con perfiles `test`, `dev` y `prod` y README actualizado. `clean verify` con 96 tests en verde y sin secretos; sin push. Siguiente tarea T-19. |
 | 2026-11-29 | T-19 completada en `refactor/t19-paginacion-estable`: DTO `PageResponse` para los dos listados paginados, JSON de v1 congelado byte a byte en tres tests y README actualizado. `clean verify` con 99 tests en verde y sin secretos; desaparece el aviso de serialización de `PageImpl`. Commit `f89bbd5` fusionado en `main` con `--ff-only`, sin push. Siguiente tarea T-20. |
+| 2026-11-29 | Se acuerda la validación real de T-20 con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético, y se aprueba T-23 para integrar MySQL en CI en un job separado tras T-16 y T-20. Solo documentación en `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin código, commit ni push. |

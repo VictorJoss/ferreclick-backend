@@ -122,7 +122,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 | 2. Correcciones | Bloqueos y defectos con evidencia | T-07 → T-12 |
 | 3. API | Contratos y CORS sin romper consumidores | T-13 |
 | 4. Portabilidad | Docker y Compose | T-14 → T-15 |
-| 5. CI | Integración continua | T-16 |
+| 5. CI | Integración continua | T-16 → T-23 |
 | 6. Cierre | Documentación definitiva | T-17 |
 
 Prioridades:
@@ -132,7 +132,7 @@ Prioridades:
 - **P2:** mejoras importantes de mantenibilidad.
 - **P3:** mejoras opcionales; no incluidas en las 17 tareas aprobadas.
 
-T-18, T-19, T-20, T-21 y T-22 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21 aprobadas el 2026-11-29.
+T-18, T-19, T-20, T-21, T-22 y T-23 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21/T-23 aprobadas el 2026-11-29. T-23 separa la integración de MySQL en CI del trabajo de contratos de T-20.
 
 Dependencias:
 
@@ -151,7 +151,7 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; T-22, T-21 y T-19 quedaron ejecutadas el 2026-11-29 y resta T-20.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; T-22, T-21 y T-19 quedaron ejecutadas el 2026-11-29 y resta T-20. T-23 queda acordada como tarea separada, con dependencia de T-16 y T-20, para no mezclar la superficie V2 con un cambio del workflow de CI.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
@@ -365,7 +365,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Archivos:** nuevos controladores/DTOs versionados, tests de contrato, documentación de API y OpenAPI.
 - **Dependencias:** T-13, T-19, A-17 y la aprobación del contrato V2 (ya concedida); se ejecuta después de T-22 y T-21. No modifica el total de 17 tareas aprobadas.
 - **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales según T-19; V2 aplica el contrato acordado con `data` y `PagedModel`; la documentación distingue ambas versiones.
-- **Verificación:** tests de contrato para ambas superficies y `./mvnw -B -ntp clean verify` sin secretos.
+- **Verificación:** tests de contrato para ambas superficies, `./mvnw -B -ntp clean verify` sin secretos ni MySQL externo y validación complementaria con MySQL 8 mediante `docker compose up --build -d` (Flyway `V1`–`V4` y rutas v1/v2 con JWT). El resultado de esa validación real se registrará en `PROJECT_PROGRESS.md`.
 
 ### T-21 — Respuesta 404 para rutas inexistentes (aprobada)
 
@@ -386,6 +386,16 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Dependencias:** T-11 como contexto y A-20 como decisión. Debe ejecutarse antes de T-20.
 - **Criterios de aceptación:** el constraint está activo en MySQL 8 y H2; los duplicados quedan limpios sin pérdida de items; un segundo carrito activo devuelve `409` controlado; el resto de contratos de v1 se conserva salvo la excepción autorizada por A-20.
 - **Verificación:** `./mvnw -B -ntp clean verify`, test de `V4` sobre H2 y, si está disponible, validación adicional con MySQL 8 de Compose.
+
+### T-23 — Integración de MySQL en CI (aprobada)
+
+- **Objetivo:** añadir una verificación en CI contra MySQL 8 efímero sin sustituir ni hacer dependiente la puerta hermética actual.
+- **Descripción:** mantener el job `verify` existente (`./mvnw -B -ntp clean verify` con perfil `test`/H2) y añadir un job separado con un service container de MySQL 8. Ese job ejecutará una capa de integración con perfil/configuración específica que aplique `V1`–`V4`, verifique el seed esencial y ejerza rutas representativas de v1 y v2 definidas en T-20. No se añaden secretos ni bases externas: la instancia de MySQL vive y muere con el job.
+- **Prioridad:** P1. **Fase:** 5 (aprobada el 2026-11-29).
+- **Archivos:** `.github/workflows/ci.yml`, configuración de test/integración y tests de smoke. No se modifica el contrato v1 ni el contrato V2 acordado en T-20.
+- **Dependencias:** T-16 y T-20. La validación real acordada para T-20 con `docker compose` es complementaria y no sustituye a este job; T-23 la lleva a CI de forma aislada.
+- **Criterios de aceptación:** CI ejecuta ambos jobs en `push` a `main` y `pull_request`; el job hermético sigue pasando sin MySQL; el job de integración arranca MySQL 8, aplica las cuatro migraciones y comprueba respuestas v1/v2; ningún paso requiere Cloudinary real ni secretos.
+- **Verificación:** ejecución del workflow en GitHub con un push o PR autorizado. El trigger `pull_request` sigue sin haberse probado; su validación requiere autorización para abrir un PR de prueba o hacer push. No se publican imágenes.
 
 ## 8. Criterios generales de finalización
 
