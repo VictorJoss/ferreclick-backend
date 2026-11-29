@@ -11,9 +11,9 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 4 — Portabilidad |
-| Estado de la fase actual | Completada (2/2 tareas verificadas; T-14 en `main`, T-15 en rama pendiente de commit/fusión) |
+| Estado de la fase actual | Completada (2/2 tareas completadas y fusionadas en `main`) |
 | Progreso global | 15/17 tareas completadas |
-| Ejecución en esta sesión | T-15 implementada y verificada en `chore/t15-docker-compose-variables`: `docker-compose.yml` con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; `down -v && up --build` aplicó V1–V3 en MySQL real, registro `201`, login `200` y lectura con JWT `200`; `bash ./mvnw -B -ntp clean verify` con 84 tests en verde. Sin commit/fusión/push |
+| Ejecución en esta sesión | T-15 implementada y verificada en `chore/t15-docker-compose-variables`: `docker-compose.yml` con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; `down -v && up --build` aplicó V1–V3 en MySQL real, registro `201`, login `200` y lectura con JWT `200`; `bash ./mvnw -B -ntp clean verify` con 84 tests en verde. Commit `2f8b657`, fusionada en `main` con `--ff-only`; sin push |
 
 T-01 a T-15 quedan completadas/verificadas. T-14 quedó commiteada como `9208454` y fusionada en `main`. T-16 y T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 está aprobada por el usuario y pendiente de ejecución (no contabilizada en las 17 tareas del plan). T-19, T-20 y T-21 son propuestas nuevas, no aprobadas ni contabilizadas.
 
@@ -21,7 +21,7 @@ T-01 a T-15 quedan completadas/verificadas. T-14 quedó commiteada como `9208454
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno derivado de T-14 ni T-15: T-14 quedó commiteada como `9208454` y fusionada en `main`; T-15 está verificada en `chore/t15-docker-compose-variables`, pendiente de commit/fusión/push por autorización. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
+- Ninguno derivado de T-14 ni T-15: T-14 quedó commiteada como `9208454` y T-15 como `2f8b657`, ambas fusionadas en `main`; solo falta el push, que requiere autorización. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
 - Ninguna decisión nueva: D10 sigue pendiente para una tarea futura; T-19, T-20 y T-21 continúan como propuestas no aprobadas.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - La limitación de MySQL quedó resuelta para el arranque `prod`: T-15 levantó MySQL 8 con Compose y verificó `V1`–`V3`, seed, registro y lectura con JWT. No se probó contra una instancia MySQL externa al host ni contra la BD `db_hyt3` del perfil `dev`.
@@ -87,7 +87,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-12 | 2 | P2 | Completada | Commit `1132f99`, fusión autorizada, sin push; sin MySQL ni Cloudinary reales |
 | T-13 | 3 | P2 | Completada | Commits `f421595`/`399277c`; fusionada en `main`, sin push |
 | T-14 | 4 | P1 | Completada | Commit `9208454`, fusionada en `main`, sin push |
-| T-15 | 4 | P1 | Completada | Verificada en rama; pendiente commit/fusión/push |
+| T-15 | 4 | P1 | Completada | Commit `2f8b657`, fusionada en `main`, sin push |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
 | T-18 | 0 | P1 | Aprobada (pendiente de ejecución) | Aprobada por usuario 2026-11-28; precede a T-16 y verificación final de T-17 |
@@ -287,14 +287,15 @@ Tras T-15, la siguiente tarea a ejecutar es **T-18 — Permiso de ejecución de 
 
 ### T-15 — Docker Compose y variables
 
-- **Estado:** completada y verificada en rama; pendiente commit/fusión/push por autorización.
+- **Estado:** completada, verificada, commiteada y fusionada en `main`; sin push.
 - **Rama:** `chore/t15-docker-compose-variables` (creada desde `main` en `7a293af`).
 - **Cambios realizados:** creado `docker-compose.yml` con `db` (MySQL 8.0, `mysqladmin ping`, volumen `mysql_data`) y `app` (`build: .`, `depends_on: condition: service_healthy`, `env_file: .env`, `SPRING_PROFILES_ACTIVE=prod`, puerto 8080). Creado `.env.example` con `DB_*` —incluida `DB_ROOT_PASSWORD`, usada solo por la inicialización del contenedor MySQL—, Cloudinary dummy, `EXPIRATION_IN_MINUTES`, `SECRET_KEY` de 43 bytes y `CORS_ALLOWED_ORIGINS=http://localhost:4200`; no incluye rutas `MY_*` según A-08. README actualizado: ya no afirma que faltan Dockerfile/Compose, documenta el arranque con Compose, el perfil `prod`, el healthcheck, el volumen y el carácter dummy de las credenciales de ejemplo.
 - **Archivos afectados:** `docker-compose.yml`, `.env.example` (nuevos), `README.md`. Documentación de proceso: `PROJECT_PROGRESS.md`, `PROJECT_PLAN.md` (propuesta T-21).
 - **Tests y verificaciones ejecutados:** `docker compose config` con `.env` copiado desde la plantilla; `docker compose down -v && docker compose up --build -d`; espera a `/v3/api-docs` y comprobación de logs; consulta SQL de `role` y `permission`; `POST /api/user/register` con `role=CUSTOMER` (201), `POST /api/auth/login` (200) y `GET /api/user/1` con el JWT (200); `/swagger-ui/index.html` (200); `env -u ... bash ./mvnw -B -ntp clean verify` sin las ocho variables externas.
 - **Resultados:** BUILD SUCCESS; 84 tests, 0 fallos, 0 errores, 0 omitidos. Los logs confirman perfil `prod`, la migración de `db_hyt3` a las versiones 1, 2 y 3, `Successfully applied 3 migrations ... now at version v3` y `Started FerreclickBackendApplication`. MySQL devolvió los 2 roles y los 12 permisos sembrados. `db` pasó a `healthy` antes de iniciar `app`. No hay regresiones en caracterización, analítica, seed, CORS ni contexto.
 - **Hallazgo:** `/api/contar-lineas` en `prod` y una ruta inexistente cualquiera devuelven `500` con el cuerpo genérico porque `@ExceptionHandler(Exception.class)` captura la excepción de “sin handler”. Es un comportamiento previo, no introducido por T-15. Se documenta como T-21 propuesta en `PROJECT_PLAN.md`; no se corrigió porque A-17 exige aprobación para cambiar contratos de v1.
-- **Pendientes/bloqueos:** commit/fusión/push pendientes de autorización. Las credenciales de Cloudinary siguen siendo dummy, por lo que no se probaron subidas reales. T-18 continúa aprobada y pendiente antes de T-16; D10 sigue pendiente; T-19, T-20 y T-21 son propuestas no aprobadas.
+- **Commit y fusión:** `2f8b657` — `feat(docker): add Compose stack with MySQL for T-15`. Fusión en `main` autorizada y ejecutada con `--ff-only`. No se hizo push.
+- **Pendientes/bloqueos:** queda pendiente el push, que requiere autorización. Las credenciales de Cloudinary siguen siendo dummy, por lo que no se probaron subidas reales. T-18 continúa aprobada y pendiente antes de T-16; D10 sigue pendiente; T-19, T-20 y T-21 son propuestas no aprobadas.
 
 ## Historial de actualizaciones
 
@@ -327,5 +328,5 @@ Tras T-15, la siguiente tarea a ejecutar es **T-18 — Permiso de ejecución de 
 | 2026-11-28 | T-13 completada en `feature/t13-api-openapi-cors` (`f421595`) y documentada en `399277c`: springdoc con esquema Bearer, Swagger público, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. `clean verify` con 84 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`, sin push; fase 3 completada. |
 | 2026-11-28 | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17, runtime JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma imagen final sin fuentes ni secretos. Sin Actuator y sin cambio de modo de `mvnw` en Git. Commiteada como `9208454` y fusionada en `main` con `--ff-only`; sin push. Fase 4: 1/2. |
 | 2026-11-28 | T-18 aprobada por el usuario para ejecución separada (sin tocar código en esta sesión). Se actualizan `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md` para reflejar aprobación pendiente de ejecución; T-18 debe resolverse antes de T-16 y de la verificación final de T-17. No se actualiza `PROJECT_AUDIT.md`. |
-| 2026-11-28 | T-15 completada en `chore/t15-docker-compose-variables`: Compose con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; arranque desde volúmenes vacíos con V1–V3, seed, registro `201`, login `200`, lectura con JWT `200` y `clean verify` con 84 tests en verde. Sin commit/fusión/push; fase 4 completada. |
+| 2026-11-28 | T-15 completada en `chore/t15-docker-compose-variables` (`2f8b657`): Compose con MySQL 8 y app en `prod`, `.env.example` y README. `docker compose config` válido; arranque desde volúmenes vacíos con V1–V3, seed, registro `201`, login `200`, lectura con JWT `200` y `clean verify` con 84 tests en verde. Fusionada en `main` con `--ff-only`, sin push; fase 4 completada. |
 | 2026-11-28 | Hallazgo de T-15 documentado como propuesta T-21 en `PROJECT_PLAN.md`: las rutas inexistentes responden `500` por el handler genérico. No se corrige sin aprobación porque A-17 conserva los contratos de v1. |
