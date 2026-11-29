@@ -18,9 +18,10 @@ Backend de e-commerce construido con Spring Boot. Este README describe el estado
 | OpenAPI/Swagger | `springdoc-openapi-starter-webmvc-ui` 2.6.0 |
 | Tests | JUnit 5, Spring Boot Test y `spring-security-test` |
 | H2 | Base de datos en memoria para el perfil `test` |
+| Docker / Compose | `Dockerfile` multi-stage y `docker-compose.yml` con MySQL 8 para desarrollo local |
 | DevTools | `runtime`, opcional |
 
-No hay Dockerfile, Docker Compose ni CI en este repositorio. El esquema se gestiona con migraciones de Flyway y la API se documenta con OpenAPI/Swagger.
+Hay un `Dockerfile` multi-stage y un `docker-compose.yml` para desarrollo local; CI está pendiente (T-16). El esquema se gestiona con migraciones de Flyway y la API se documenta con OpenAPI/Swagger.
 
 ## Comandos
 
@@ -85,7 +86,21 @@ Los endpoints `/api/contar-lineas*` solo se registran en los perfiles `dev` y `m
 
 El esquema se gestiona con Flyway y Hibernate usa `ddl-auto=validate`, por lo que un desvío entre `V1`, `V2`, `V3` o la base existente y las entidades impide el arranque.
 
-Para ejecutar en local, exporta las variables en la shell o configúralas en el IDE. El archivo `.env` está ignorado por Git y no se carga automáticamente con `./mvnw`; en Compose se inyectará mediante `env_file` en T-15.
+Para ejecutar en local, exporta las variables en la shell o configúralas en el IDE. El archivo `.env` está ignorado por Git y no se carga automáticamente con `./mvnw`; en Compose se inyecta mediante `env_file`.
+
+### Docker Compose (desarrollo local)
+
+Copia la plantilla y arranca la pila. La aplicación usa el perfil `prod` y se conecta al servicio `db`; Flyway aplica `V1`, `V2` y `V3` en una base vacía:
+
+```bash
+cp .env.example .env
+docker compose up --build
+docker compose down -v
+```
+
+`docker compose config` valida la configuración sin arrancar servicios. El servicio `db` usa MySQL 8, healthcheck `mysqladmin ping` y el volumen `mysql_data`; `app` espera a que la base esté sana, recibe las variables desde `.env` y publica el puerto 8080. `DB_ROOT_PASSWORD` solo inicializa MySQL dentro de Compose; la aplicación no lo utiliza.
+
+Los valores de `.env.example` son dummy: permiten registrar usuarios y hacer login, pero las subidas reales a Cloudinary requieren credenciales propias en `.env`. Como `app` arranca en `prod`, `/api/contar-lineas*` no está disponible (A-08), no se montan rutas `MY_*` y `CORS_ALLOWED_ORIGINS` es obligatoria (A-18). Swagger/OpenAPI permanece público en todos los perfiles (A-19).
 
 ### Perfil `test`
 

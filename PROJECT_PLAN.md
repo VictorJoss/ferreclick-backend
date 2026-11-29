@@ -78,7 +78,7 @@ Convenciones observadas:
 | Endpoints `/api/contar-lineas*` | Implementada; utilidad de métricas | `FileController`, `FileService`; dependen de rutas absolutas del host vía `MY_JAVA_FOLDER_PATH` y `MY_FRONT_FOLDER_PATH`; A-08 los limita a `dev`/`metrics` |
 | Esquema y datos iniciales | Parcial | Hibernate `ddl-auto=update` crea tablas; no hay `data.sql`, Flyway ni roles/permisos sembrados |
 | Tests | Pendiente salvo humo | Solo `FerreclickBackendApplicationTests.contextLoads` |
-| Docker / Compose | Pendiente | No hay `Dockerfile`, `.dockerignore` ni `docker-compose.yml` |
+| Docker / Compose | Implementada en T-14/T-15 | `Dockerfile` multi-stage, `.dockerignore`, `docker-compose.yml` con MySQL 8 y `.env.example`; CI sigue pendiente |
 | CI | Pendiente | No hay `.github/workflows` |
 | Documentación de API | Pendiente | Existen `README.md` y `AGENTS.md`, pero aún no hay documentación de contratos/OpenAPI |
 
@@ -111,6 +111,7 @@ No se encontraron indicios de inventario, órdenes, pasarela de pago ni frontend
 15. No hay configuración de logging; se usa la de Spring Boot por defecto. → P3, fuera del alcance aprobado.
 16. Contratos de éxito mezclan `200`, `201` con body, `201` vacío y `204`; los errores son consistentes: `{status, message, timestamp}`. → T-13; A-17 conserva el formato en v1.
 17. `Product.id` se serializa como `producId` por `@JsonProperty` (commit `2b02669`). Tratar como contrato v1 según A-17; la estandarización se propone en V2 (T-20). → T-13.
+18. **Rutas inexistentes responden `500`.** Hallazgo de T-15: `@ExceptionHandler(Exception.class)` captura la excepción de “sin handler” de Spring y devuelve `{status,message,timestamp}` con estado 500, también en `prod` para `/api/contar-lineas` después de que A-08 retire el controlador. → T-21 (propuesta, requiere aprobación por A-17).
 
 ## 6. Fases, prioridades y dependencias
 
@@ -155,6 +156,8 @@ T-10 ya no está condicionada por decisiones pendientes: D4 y D5 quedaron resuel
 Hallazgo de T-02: `mvnw` está versionado con modo `100644`, por lo que `./mvnw` falla con `Permission denied` en un checkout limpio; T-16 y el README dependen de ese comando. T-18 fue propuesta como prerrequisito de T-16 y aprobada por el usuario el 2026-11-28; queda pendiente de ejecución. No modifica el total de 17 tareas aprobadas.
 
 Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` serializa `PageImpl` directamente y Spring advierte de que esa estructura JSON no es estable a largo plazo. Tras A-17, estabilizar el formato en v1 solo sería aceptable si el JSON resultante es idéntico; si cambia, debe hacerse en la V2 propuesta en T-20. No modifica el total de 17 tareas aprobadas.
+
+Hallazgo de T-15 (propuesta no aprobada): una ruta inexistente devuelve `500` con el cuerpo genérico porque `GlobalExceptionHandler` captura `Exception` de forma global. T-21 propone mapear la excepción de “sin handler” a `404` sin tocar los handlers de dominio. Como A-17 conserva los contratos de v1, requiere aprobación explícita. No modifica el total de 17 tareas aprobadas.
 
 ## 7. Catálogo de tareas
 
@@ -358,6 +361,16 @@ Hallazgo de T-03 (propuesta no aprobada): `ProductController.getAllProducts` ser
 - **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales; V2 aplica el contrato acordado; la documentación distingue ambas versiones.
 - **Verificación:** tests de contrato para ambas superficies y `bash ./mvnw -B -ntp clean verify` sin secretos.
 
+### T-21 — Respuesta 404 para rutas inexistentes (propuesta pendiente de aprobación)
+
+- **Objetivo:** que una petición a una ruta no registrada devuelva `404` en lugar del `500` genérico actual.
+- **Descripción:** añadir en `GlobalExceptionHandler` un handler específico para la excepción que Spring lanza cuando no hay handler (`NoHandlerFoundException` o `NoResourceFoundException`, según la configuración de recursos estáticos), con el mismo cuerpo `{status,message,timestamp}` que el resto de errores. No se modificarán los handlers de excepciones de dominio, los `@PreAuthorize`, CORS ni los contratos de éxito. Requiere decisión explícita porque A-17 conserva los contratos de v1 y este cambio afecta a un código de respuesta.
+- **Prioridad:** P2. **Fase:** 3 o posterior (propuesta; requiere aprobación).
+- **Archivos:** `GlobalExceptionHandler`, tests de `web/controller` o `exceptions`, README si se documenta el comportamiento de errores.
+- **Dependencias:** T-05 y aprobación de cambio de contrato de error; T-15 aportó la evidencia en `prod`, pero no es dependencia funcional.
+- **Criterios de aceptación:** una ruta inexistente devuelve `404` con `{status,message,timestamp}` en los perfiles `test`, `dev` y `prod`; los errores de dominio y las respuestas de éxito de v1 conservan sus códigos y formatos actuales; `/api/contar-lineas` en `prod` deja de parecer un fallo interno y pasa a `404` como ruta no registrada.
+- **Verificación:** tests de MVC con perfil `test` y `prod` para una ruta inexistente, más `bash ./mvnw -B -ntp clean verify` sin secretos. No modifica el total de 17 tareas aprobadas.
+
 ## 8. Criterios generales de finalización
 
 1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
@@ -403,6 +416,6 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
 | D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
 
-A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la propuesta derivada de A-17 para estandarizar contratos en V2; T-19 queda condicionada a que su JSON sea idéntico al actual si se ejecuta en v1.
+A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la propuesta derivada de A-17 para estandarizar contratos en V2; T-19 queda condicionada a que su JSON sea idéntico al actual si se ejecuta en v1. T-21 es la propuesta derivada del hallazgo de T-15 sobre rutas inexistentes y requiere aprobación de cambio de contrato de error por A-17.
 
 Hasta que se respondan las restantes, rige la regla conservadora: **preservar el comportamiento observado y documentarlo como conocido**, no cambiarlo.
