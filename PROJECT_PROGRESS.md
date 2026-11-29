@@ -11,17 +11,17 @@
 | Última actualización | 2026-11-28 |
 | Plan aprobado | Sí |
 | Fase actual | Fase 4 — Portabilidad |
-| Estado de la fase actual | Pendiente (0/2 tareas) |
-| Progreso global | 13/17 tareas completadas |
-| Ejecución en esta sesión | T-13 implementada y verificada en `feature/t13-api-openapi-cors`: OpenAPI con Bearer JWT, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. Commits `f421595` y `399277c`, fusionados en `main` con `--ff-only`; sin push |
+| Estado de la fase actual | En curso (1/2 tareas completadas, T-14 verificada en rama; pendiente commit/fusión) |
+| Progreso global | 14/17 tareas completadas |
+| Ejecución en esta sesión | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17 → JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma que la imagen final no contiene fuentes ni secretos. Sin commit/fusión/push |
 
-T-01 a T-13 quedan completadas. T-14..T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18, T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
+T-01 a T-14 quedan completadas/verificadas (T-14 pendiente de commit/fusión). T-15..T-17 siguen **Pendientes**. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18, T-19 y T-20 son propuestas nuevas, no aprobadas ni contabilizadas.
 
 ## Bloqueos
 
 ### Bloqueos de ejecución inmediata
 
-- Ninguno derivado de T-13: quedó completada y verificada en `feature/t13-api-openapi-cors`, sin commit ni fusión. A-17/A-18/A-19 se aplicaron sin cambiar contratos de v1.
+- Ninguno derivado de T-14: quedó implementada y verificada en `chore/t14-dockerfile-multistage`, pendiente de commit/fusión/push por autorización. No se añadió Actuator ni se cambió el modo de `mvnw` en Git; el Dockerfile aplica `chmod +x mvnw` dentro del contenedor.
 - Ninguna decisión nueva: D10 sigue pendiente para una tarea futura y T-20 continúa como propuesta separada para V2.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - No hay servidor MySQL accesible en este entorno. `V1`, `V2` y las consultas de T-06 se validaron con H2 y `ddl-auto=validate`; T-07 no pudo verificar el arranque con el perfil `prod` contra MySQL. La revalidación queda prevista en T-15, cuando Compose levante la base; las limitaciones se registran en los historiales de T-04, T-05, T-06 y T-07.
@@ -85,7 +85,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-11 | 2 | P1 | Completada | Sin push; D10 fuera de alcance |
 | T-12 | 2 | P2 | Completada | Commit `1132f99`, fusión autorizada, sin push; sin MySQL ni Cloudinary reales |
 | T-13 | 3 | P2 | Completada | Commits `f421595`/`399277c`; fusionada en `main`, sin push |
-| T-14 | 4 | P1 | Pendiente | Ninguno |
+| T-14 | 4 | P1 | Completada | Verificada en `chore/t14-dockerfile-multistage`; pendiente commit/fusión/push |
 | T-15 | 4 | P1 | Pendiente | A-08 resuelta; revalidar arranque `prod` con MySQL |
 | T-16 | 5 | P1 | Pendiente | Ninguno |
 | T-17 | 6 | P1 | Pendiente | Ninguno |
@@ -103,16 +103,16 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 1 | Base reproducible | 0 | 0 | 3 |
 | 2 | Correcciones | 0 | 0 | 6 |
 | 3 | API | 0 | 0 | 1 |
-| 4 | Portabilidad | 2 | 0 | 0 |
+| 4 | Portabilidad | 1 | 0 | 1 |
 | 5 | CI | 1 | 0 | 0 |
 | 6 | Cierre | 1 | 0 | 0 |
-| **Total** |  | **4** | **0** | **13** |
+| **Total** |  | **3** | **0** | **14** |
 
 T-18, T-19 y T-20 no se incluyen en el conteo: son propuestas no aprobadas.
 
 ## Próxima acción sugerida
 
-La tarea a ejecutar es **T-14 — Dockerfile multi-stage** (P1, Fase 4), desbloqueada por T-02 y coherente con el orden de fases. **T-15 — Docker Compose y variables** depende además de T-04, T-05 y T-07, ya completadas, pero debe ejecutarse después de T-14. D10 continúa pendiente para una tarea futura; T-18, T-19 y T-20 siguen como propuestas no aprobadas.
+Tras T-14, la siguiente tarea a ejecutar es **T-15 — Docker Compose y variables** (P1, Fase 4). Depende de T-04, T-05, T-07 y T-14, ya completadas/verificadas. D10 continúa pendiente para una tarea futura; T-18 (aprobada por el usuario, pendiente de ejecución separada) debe resolverse antes de T-16; T-19 y T-20 siguen como propuestas no aprobadas.
 
 ## Registro de ejecución
 
@@ -273,6 +273,16 @@ La tarea a ejecutar es **T-14 — Dockerfile multi-stage** (P1, Fase 4), desbloq
 - **Resultados:** BUILD SUCCESS en ambos. `clean verify`: 84 tests, 0 fallos, 0 errores, 0 omitidos. Los tests confirman rechazo de orígenes ausentes y de `*` en `prod`, aceptación de lista por comas, preflight con orígenes/métodos/headers esperados, `Location` expuesto, `/v3/api-docs` público con el esquema Bearer y rutas representativas, y `/swagger-ui/index.html` accesible sin autenticación. No hay regresiones en caracterización, analítica, seed ni contexto. Persisten los avisos ya conocidos de Flyway/H2, `open-in-view` y serialización de `PageImpl`.
 - **Pendientes/bloqueos:** no se dispone de MySQL real ni se realizó arranque manual con `dev`/`prod`; la verificación quedó cubierta por tests herméticos y la revisión del JSON generado por `/v3/api-docs` en el test de contexto. Los despliegues deberán definir `CORS_ALLOWED_ORIGINS`. No se cambiaron `producId`, códigos, formatos ni paginación de v1. Commits `f421595` y `399277c`, fusionados en `main` con `--ff-only` y sin push. D10, T-18, T-19 y T-20 siguen sin aprobación.
 
+### T-14 — Dockerfile multi-stage
+
+- **Estado:** completada y verificada en rama; pendiente commit/fusión/push por autorización.
+- **Rama:** `chore/t14-dockerfile-multistage` (creada desde `main`).
+- **Cambios realizados:** añadido `Dockerfile` multi-stage. Etapa build: `maven:3.9.9-eclipse-temurin-17`, copia `.mvn/`, `mvnw`, `pom.xml`, `chmod +x mvnw && ./mvnw -B -ntp dependency:go-offline`, copia `src/` y ejecuta `./mvnw -B -ntp -DskipTests package`. Etapa runtime: `eclipse-temurin:17-jre`, usuario/grupo de sistema `app` no root, copia solo el JAR a `/app/app.jar` con `chown app:app`, `USER app`, `EXPOSE 8080`, `ENTRYPOINT ["java","-jar","/app/app.jar"]`. Añadido `.dockerignore` para `.git`, `.github`, IDE, `target/`, artefactos de build, `.mvn/wrapper/maven-wrapper.jar`, `.env`/`.env.*` con excepción `!.env.example`, `.DS_Store` y `Thumbs.db`. No se añadió Actuator; no se modificó el modo de `mvnw` en Git (T-18 sigue pendiente y separada).
+- **Archivos afectados:** `Dockerfile`, `.dockerignore` (nuevos).
+- **Tests ejecutados:** `docker build -t ferreclick-backend:dev .` (exitoso). Inspección de la imagen final: `docker image inspect` confirmó `User=app`, entrypoint JAR y puerto 8080; `docker run --rm --entrypoint sh ...` confirmó `uid=999(app)`, `/app` con solo `app.jar`, ausencia de `/workspace`, `/app/src`, `/app/.env` y ninguna coincidencia de `*.java`, `pom.xml`, `mvnw` o `src/` en el filesystem final.
+- **Resultados:** criterios de aceptación de T-14 cumplidos: build exitoso e imagen final sin fuentes ni secretos. No se ejecutó `docker run` completo de la app porque requiere MySQL/variables externas; no se ejecutó `./mvnw clean verify` porque no hubo cambios en código Java.
+- **Pendientes/bloqueos:** commit/fusión/push pendientes de autorización. T-18 aprobada por el usuario pero separada; el Dockerfile no depende de ella. T-15 queda como siguiente tarea.
+
 ## Historial de actualizaciones
 
 | Fecha | Actualización |
@@ -302,3 +312,4 @@ La tarea a ejecutar es **T-14 — Dockerfile multi-stage** (P1, Fase 4), desbloq
 | 2026-11-28 | D6 resuelta por el usuario como A-17: conservar contratos v1 y estandarizar en V2 como tarea separada (T-20 propuesta). Se registran A-18 (CORS parametrizado por entorno) y A-19 (Swagger público por ahora). Solo documentación en `docs/t13-decisiones`; T-13 queda desbloqueada, sin código ni commit. |
 | 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*` por fail-open; `dev`/`test` usan `http://localhost:4200` y `prod` exige `CORS_ALLOWED_ORIGINS` sin comodín. Se actualizan `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md`, `PROJECT_PROGRESS.md` y `PROJECT_AUDIT.md`; sin código ni commit. |
 | 2026-11-28 | T-13 completada en `feature/t13-api-openapi-cors` (`f421595`) y documentada en `399277c`: springdoc con esquema Bearer, Swagger público, CORS parametrizado y fail-closed en `prod`, y contratos v1 documentados sin cambios. `clean verify` con 84 tests en verde y sin secretos. Fusionada en `main` con `--ff-only`, sin push; fase 3 completada. |
+| 2026-11-28 | T-14 implementada y verificada en `chore/t14-dockerfile-multistage`: `Dockerfile` multi-stage (Maven 3.9.9/JDK 17, runtime JRE 17, usuario no root, solo JAR) y `.dockerignore`. `docker build -t ferreclick-backend:dev .` exitoso; inspección confirma imagen final sin fuentes ni secretos. Sin Actuator y sin cambio de modo de `mvnw` en Git. Pendiente commit/fusión/push por autorización. Fase 4: 1/2. |
