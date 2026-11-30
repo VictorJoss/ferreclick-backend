@@ -156,6 +156,13 @@ No quedan decisiones pendientes. D11, D12 y D13 se crearon al preparar T-12 y qu
 - **Justificación:** el usuario considera buena práctica aplicar el constraint en BD. La columna generada funciona en MySQL 8 y en H2, mantiene `ddl-auto=validate` y evita tocar migraciones ya aplicadas. Conservar el carrito más antiguo y marcar los otros como completados preserva el historial y no destruye items; la fusión de items exigiría una regla de negocio nueva no aprobada. Un `409` controlado es preferible a dejar que la violación del índice se convierta en un `500` genérico.
 - **Consecuencias:** esta decisión es una excepción explícita a A-17: introduce un nuevo código de error en v1. No cambia la sobrescritura de cantidad (A-12), el pago simulado (A-13) ni el bloqueo de `ADMIN` (A-07). `processPaymentCart` debe marcar el carrito anterior como completado antes de crear el nuevo dentro de la misma transacción. La ejecución se registró como **T-22** y debe hacerse antes de T-20. No se modifica código en esta sesión de decisión.
 
+### A-21 — Clasificación de los POST sin recurso propio en V2 (T-20)
+
+- **Decisión:** en `/api/v2`, `POST /auth/logout` y `POST /cart/pay/{userId}` devuelven `204` sin cuerpo; `POST /cart/add-product` devuelve `201` con `{ "data": ... }` y cabecera `Location` al carrito del usuario. El usuario lo confirmó el 2026-11-29.
+- **Alternativas consideradas:** devolver `200` en los tres casos; devolver `201` en los tres; tratar `pay` como actualización con `200` y cuerpo.
+- **Justificación:** `logout` y `pay` son acciones que no crean un recurso direccionable, por lo que `204` evita un cuerpo vacío clasificado como éxito con representación. `add-product` sí crea un ítem en el carrito y encaja con la regla aprobada de `201 + body + Location`; el `Location` apunta al carrito porque no existe una ruta V2 para un ítem individual.
+- **Consecuencias:** v1 no cambia: `/api/auth/logout` sigue respondiendo `200` sin cuerpo y `/api/cart/add-product` sigue respondiendo `200` con su cuerpo directo. No se revoca el JWT en logout (A-09) ni se introduce pago real (A-13). La decisión se aplica solo a T-20 y queda congelada en los tests de contrato V2 y en el README.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.

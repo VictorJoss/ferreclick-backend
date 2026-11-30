@@ -23,4 +23,14 @@ public interface IUserService {
      * @return Objeto que contiene la información del usuario.
      */
     UserDto getUser(Long userId);
+
+    /**
+     * Obtiene el identificador de un usuario por su nombre de usuario.
+     * Se usa para construir el {@code Location} del registro en el contrato V2
+     * sin alterar el método {@link #registerUser(RegistrationBody)} de v1.
+     *
+     * @param username nombre de usuario.
+     * @return identificador del usuario.
+     */
+    Long findUserIdByUsername(String username);
 }

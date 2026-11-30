@@ -3,6 +3,7 @@ package com.victordev.ferreclickbackend.service.impl;
 import com.victordev.ferreclickbackend.DTOs.api.user.RegistrationBody;
 import com.victordev.ferreclickbackend.DTOs.api.user.UserDto;
 import com.victordev.ferreclickbackend.exceptions.user.UserAlreadyExistsException;
+import com.victordev.ferreclickbackend.exceptions.user.UserNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.user.UserRegistrationException;
 import com.victordev.ferreclickbackend.persistence.entity.Cart;
 import com.victordev.ferreclickbackend.persistence.entity.Role;
@@ -98,5 +99,19 @@ public class UserServiceImpl implements IUserService {
                 .email(user.getEmail())
                 .role(user.getRole().getName().name())
                 .build();
+    }
+
+    /**
+     * Obtiene el identificador de un usuario a partir de su nombre de usuario.
+     *
+     * @param username nombre de usuario.
+     * @return identificador del usuario.
+     */
+    @Override
+    public Long findUserIdByUsername(String username){
+        return userRepository.findByUsernameIgnoreCase(username)
+                .map(User::getId)
+                .orElseThrow(() -> new UserNotFoundException(
+                        "User not found with the provided username"));
     }
 }

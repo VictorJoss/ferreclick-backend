@@ -44,6 +44,7 @@ public class WebSecurity{
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/user/{userId}").hasAuthority("user:read")
+                        .requestMatchers(HttpMethod.GET, "/api/v2/user/{userId}").hasAuthority("user:read")
                         .anyRequest().permitAll()
                 )
                 .exceptionHandling(ex -> ex

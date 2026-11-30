@@ -3,6 +3,7 @@ package com.victordev.ferreclickbackend.service.impl;
 import com.victordev.ferreclickbackend.DTOs.api.user.RegistrationBody;
 import com.victordev.ferreclickbackend.exceptions.role.TheRoleNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.user.UserAlreadyExistsException;
+import com.victordev.ferreclickbackend.exceptions.user.UserNotFoundException;
 import com.victordev.ferreclickbackend.exceptions.user.UserRegistrationException;
 import com.victordev.ferreclickbackend.persistence.entity.Cart;
 import com.victordev.ferreclickbackend.persistence.entity.Role;
@@ -124,6 +125,26 @@ class UserServiceImplTest {
 
         verify(userRepository, never()).save(any());
         verifyNoInteractions(passwordEncoder, roleRepository, cartService);
+    }
+
+    @Test
+    @DisplayName("findUserIdByUsername devuelve el id para construir el Location de V2")
+    void findUserIdByUsernameReturnsId() {
+        User user = new User();
+        user.setId(9L);
+        when(userRepository.findByUsernameIgnoreCase("nuevo")).thenReturn(Optional.of(user));
+
+        assertThat(userService.findUserIdByUsername("nuevo")).isEqualTo(9L);
+    }
+
+    @Test
+    @DisplayName("findUserIdByUsername falla con UserNotFoundException si no existe")
+    void findUserIdByUsernameFailsWhenMissing() {
+        when(userRepository.findByUsernameIgnoreCase("ausente")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> userService.findUserIdByUsername("ausente"))
+                .isInstanceOf(UserNotFoundException.class)
+                .hasMessage("User not found with the provided username");
     }
 
     private void stubNoDuplicates() {

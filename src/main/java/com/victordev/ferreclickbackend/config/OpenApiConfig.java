@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Configuración de OpenAPI para el contrato v1 existente.
+ * Configuración de OpenAPI para las superficies v1 y V2.
  */
 @Configuration
 public class OpenApiConfig {
@@ -26,11 +26,12 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Ferreclick API")
-                        .version("v1")
-                        .description("Contrato v1: se conservan producId, los códigos y formatos de éxito "
-                                + "existentes, la serialización directa de páginas y los errores "
-                                + "{status, message, timestamp}. Los endpoints protegidos esperan "
-                                + "Authorization: Bearer <JWT>."))
+                        .version("v1+v2")
+                        .description("v1 (/api): contrato heredado con producId, códigos y formatos de éxito "
+                                + "existentes y paginación estable. V2 (/api/v2): envelope {data}, paginación "
+                                + "PagedModel, identificador id y códigos 201/200/204. En ambas superficies los "
+                                + "errores conservan {status, message, timestamp} y los endpoints protegidos "
+                                + "esperan Authorization: Bearer <JWT>."))
                 .components(new Components().addSecuritySchemes(BEARER_AUTH,
                         new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
