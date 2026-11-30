@@ -28,6 +28,8 @@
     </scm>
     <properties>
         <java.version>17</java.version>
+        <!-- Los tests etiquetados como "integration" requieren MySQL y se ejecutan solo en el job dedicado de CI. -->
+        <integration.excludedGroups>integration</integration.excludedGroups>
     </properties>
     <dependencies>
         <dependency>
@@ -125,6 +127,13 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${integration.excludedGroups}</excludedGroups>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

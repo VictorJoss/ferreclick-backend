@@ -387,7 +387,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Criterios de aceptación:** el constraint está activo en MySQL 8 y H2; los duplicados quedan limpios sin pérdida de items; un segundo carrito activo devuelve `409` controlado; el resto de contratos de v1 se conserva salvo la excepción autorizada por A-20.
 - **Verificación:** `./mvnw -B -ntp clean verify`, test de `V4` sobre H2 y, si está disponible, validación adicional con MySQL 8 de Compose.
 
-### T-23 — Integración de MySQL en CI (aprobada)
+### T-23 — Integración de MySQL en CI (implementada; verificación en GitHub pendiente)
 
 - **Objetivo:** añadir una verificación en CI contra MySQL 8 efímero sin sustituir ni hacer dependiente la puerta hermética actual.
 - **Descripción:** mantener el job `verify` existente (`./mvnw -B -ntp clean verify` con perfil `test`/H2) y añadir un job separado con un service container de MySQL 8. Ese job ejecutará una capa de integración con perfil/configuración específica que aplique `V1`–`V4`, verifique el seed esencial y ejerza rutas representativas de v1 y v2 definidas en T-20. No se añaden secretos ni bases externas: la instancia de MySQL vive y muere con el job.
@@ -453,6 +453,6 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
 | D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
 
-A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la tarea aprobada derivada de A-17 para estandarizar contratos en V2; T-19 conserva el JSON actual de v1 byte a byte y por eso no se absorbe en T-20. T-21 es la tarea aprobada derivada del hallazgo de T-15 sobre rutas inexistentes; T-22 ejecuta A-20. Las cuatro quedaron aprobadas el 2026-11-29 y rige el orden T-22 → T-21 → T-19 → T-20. T-23 lleva la validación MySQL a CI y T-24 ejecuta A-22; ambas están aprobadas y pendientes, sin orden fijo entre ellas.
+A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la tarea aprobada derivada de A-17 para estandarizar contratos en V2; T-19 conserva el JSON actual de v1 byte a byte y por eso no se absorbe en T-20. T-21 es la tarea aprobada derivada del hallazgo de T-15 sobre rutas inexistentes; T-22 ejecuta A-20. Las cuatro quedaron aprobadas el 2026-11-29 y rige el orden T-22 → T-21 → T-19 → T-20. T-23 lleva la validación MySQL a CI y quedó implementada y verificada localmente el 2026-11-29, con la ejecución real en GitHub pendiente de autorización; T-24 ejecuta A-22 y sigue aprobada y pendiente, sin orden fijo entre ellas.
 
 No quedan decisiones pendientes: rige la regla conservadora de A-02, **preservar el comportamiento observado y documentarlo como conocido**, salvo las excepciones autorizadas explícitamente en A-20, T-21 y A-22/T-24.

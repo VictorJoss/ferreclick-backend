@@ -21,7 +21,7 @@ Backend de e-commerce construido con Spring Boot. Este README describe el estado
 | Docker / Compose | `Dockerfile` multi-stage y `docker-compose.yml` con MySQL 8 para desarrollo local |
 | DevTools | `runtime`, opcional |
 
-Hay un `Dockerfile` multi-stage y un `docker-compose.yml` para desarrollo local; CI está pendiente (T-16). El esquema se gestiona con migraciones de Flyway y la API se documenta con OpenAPI/Swagger.
+Hay un `Dockerfile` multi-stage y un `docker-compose.yml` para desarrollo local. CI ejecuta una verificación hermética y una integración contra MySQL 8 efímero. El esquema se gestiona con migraciones de Flyway y la API se documenta con OpenAPI/Swagger.
 
 ## Comandos
 
@@ -105,6 +105,15 @@ Los valores de `.env.example` son dummy: permiten registrar usuarios y hacer log
 ### Perfil `test`
 
 Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, Flyway aplicando `V1__baseline.sql`, `V2__seed_essential_data.sql`, `V3__seed_analytics_read_permission.sql` y `V4__single_active_cart_per_user.sql`, `ddl-auto=validate`, valores dummy para Cloudinary, rutas y JWT, y `app.cors.allowed-origins=${CORS_ALLOWED_ORIGINS:http://localhost:4200}`. Los tests que arrancan el contexto mockean `ICloudinaryService`, por lo que `./mvnw test` no necesita MySQL ni variables de entorno.
+
+### CI
+
+`.github/workflows/ci.yml` ejecuta dos jobs en `push` y `pull_request` a `main`:
+
+- `verify`: `./mvnw -B -ntp clean verify` con el perfil `test`/H2, sin MySQL ni secretos, más `docker build`. Los tests etiquetados como `integration` quedan excluidos por la propiedad `integration.excludedGroups=integration` de `pom.xml`.
+- `mysql-integration`: levanta un servicio efímero de MySQL 8 con credenciales dummy y ejecuta `./mvnw -B -ntp -Dgroups=integration -Dintegration.excludedGroups= test`. `CiMySqlSmokeTest` comprueba que Flyway aplica `V1`–`V4`, que el seed esencial existe y que las rutas representativas de v1 y V2 responden con un JWT real. No usa Cloudinary real ni publica imágenes.
+
+Para reproducir el job de integración en local, arranca MySQL 8 con `MYSQL_ROOT_PASSWORD=root` y `MYSQL_DATABASE=ferreclick_ci`, define las mismas variables dummy del workflow y ejecuta el comando del job.
 
 ## Arquitectura
 
