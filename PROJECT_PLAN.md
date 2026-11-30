@@ -132,7 +132,7 @@ Prioridades:
 - **P2:** mejoras importantes de mantenibilidad.
 - **P3:** mejoras opcionales; no incluidas en las 17 tareas aprobadas.
 
-T-18, T-19, T-20, T-21, T-22, T-23, T-24 y T-25 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21/T-23 aprobadas el 2026-11-29. T-23 separa la integración de MySQL en CI del trabajo de contratos de T-20. T-24 deriva de A-22, aprobada y ejecutada el 2026-11-29 como excepción a A-17 para corregir `producId` en v1. T-25 deriva de A-23 y queda aprobada y pendiente: añade soporte de prueba manual con datos demo de `dev`, sin contabilizarse en las 17 tareas originales.
+T-18, T-19, T-20, T-21, T-22, T-23, T-24 y T-25 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21/T-23 aprobadas el 2026-11-29. T-23 separa la integración de MySQL en CI del trabajo de contratos de T-20. T-24 deriva de A-22, aprobada y ejecutada el 2026-11-29 como excepción a A-17 para corregir `producId` en v1. T-25 deriva de A-23 y quedó ejecutada y verificada el 2026-11-29: añade soporte de prueba manual con datos demo de `dev`, sin contabilizarse en las 17 tareas originales y pendiente de commit.
 
 Dependencias:
 
@@ -151,7 +151,7 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; las cuatro quedaron ejecutadas y verificadas el 2026-11-29, con T-20 cometida como `d48749d` en `feature/t20-api-v2` y fusión en `main` autorizada. T-23 quedó acordada como tarea separada, con dependencia de T-16 y T-20, y fue ejecutada en GitHub. T-24 (A-22) depende de T-20, es un cambio rupturista en v1 y se ejecutó el 2026-11-29 después de T-23. T-25 (A-23) depende de T-20, T-22 y T-24 para sembrar datos coherentes con las superficies actuales; queda aprobada y pendiente. T-17 sigue diferida por indicación del usuario.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; las cuatro quedaron ejecutadas y verificadas el 2026-11-29, con T-20 cometida como `d48749d` en `feature/t20-api-v2` y fusión en `main` autorizada. T-23 quedó acordada como tarea separada, con dependencia de T-16 y T-20, y fue ejecutada en GitHub. T-24 (A-22) depende de T-20, es un cambio rupturista en v1 y se ejecutó el 2026-11-29 después de T-23. T-25 (A-23) depende de T-20, T-22 y T-24 para sembrar datos coherentes con las superficies actuales; quedó ejecutada y verificada el 2026-11-29, pendiente de commit. T-17 sigue diferida por indicación del usuario.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
@@ -407,7 +407,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Criterios de aceptación:** los dos endpoints de carrito de v1 exponen `productId` y ya no `producId`; V2 sigue usando `id` sin `producId` ni `productId`; códigos de estado, `@PreAuthorize`, cuerpo de errores y JSON paginado de v1 permanecen intactos.
 - **Verificación:** ejecutada con `./mvnw -B -ntp clean verify` hermético (131 tests en verde), 27 tests de los contratos afectados y 2 tests contra un MySQL 8 efímero que aplicó `V1`–`V4` (`now at version v4`). El detalle está en `PROJECT_PROGRESS.md`. Commit `96e6f0f`, fusión en `main` y push a `origin/main` (`f653cb6..96e6f0f`) autorizados por el usuario.
 
-### T-25 — Soporte de prueba manual con datos demo de desarrollo (aprobada, pendiente de ejecución)
+### T-25 — Soporte de prueba manual con datos demo de desarrollo (ejecutada, pendiente de commit)
 
 - **Objetivo:** permitir probar manualmente el backend con una cuenta `CUSTOMER` y otra `ADMIN`, y con datos de negocio coherentes.
 - **Descripción:** crear `scripts/dev-demo-seed.sql`, idempotente y ejecutado a mano tras arrancar con el perfil `dev`, con dos usuarios (`cliente.demo@ferreclick.test` / `Cliente123` y `admin.demo@ferreclick.test` / `Admin123`, contraseñas BCrypt), categorías, productos con URLs de imagen de ejemplo, enlaces producto↔categoría, un carrito activo por usuario y varios carritos completados con fechas repartidas para analítica. Añadir en `README.md` una sección **“Prueba manual”** con arranque de MySQL, variables `dev`, ejecución del script, login v1/V2, uso desde Swagger UI y una matriz de comprobaciones por rol. Sin nuevas migraciones: Flyway sigue en `V4`. No cambian `test`, `prod`, contratos ni lógica de negocio.
@@ -415,7 +415,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Archivos:** `scripts/dev-demo-seed.sql` y `README.md`, además de la documentación de proceso. No se modifica código Java, `pom.xml`, `application*.properties` ni migraciones Flyway.
 - **Dependencias:** T-20, T-22, T-24 y A-23. El registro público seguirá rechazando `ADMIN` según A-07; el rol administrativo solo se obtiene al sembrar la base de datos en `dev`.
 - **Criterios de aceptación:** ambos usuarios inician sesión y obtienen un JWT con `ROLE_CUSTOMER`/`ROLE_ADMIN` y sus permisos; `CUSTOMER` puede usar el carrito y recibe `403` en productos, categorías y analítica; `ADMIN` puede acceder a esas superficies y conserva los permisos de carrito; los carritos sembrados respetan el constraint de activo único de V4; el script puede reejecutarse sin duplicar filas; `GET /api/analytics/**` muestra meses, productos y categorías con datos no vacíos.
-- **Verificación:** pendiente. Al ejecutarla: aplicar el script sobre MySQL 8 efímero, comprobar login con ambos roles, una petición permitida y una denegada para cada uno, ejecutar `./mvnw -B -ntp clean verify` y `git diff --check`, y confirmar que Flyway permanece en `V4`. Sin commit ni push salvo autorización explícita.
+- **Verificación:** ejecutada el 2026-11-29 con MySQL 8 efímero y la app en perfil `dev`: el script se aplicó dos veces con los mismos totales (2 usuarios, 5 categorías, 10 productos, 2 carritos activos y 6 completados), login de ambos roles con las autoridades esperadas, carrito v1/V2 en `200`, `403` de `CUSTOMER` en productos/categorías/analítica y `200` de `ADMIN` en esas superficies, meses `[6..11]` en analítica y Flyway en `V4`. `./mvnw -B -ntp clean verify` pasó con 131 tests y `git diff --check` está limpio. Sin commit ni push salvo autorización explícita.
 
 ## 8. Criterios generales de finalización
 

@@ -115,6 +115,104 @@ Los tests usan `src/test/resources/application-test.properties`: H2 en memoria, 
 
 Para reproducir el job de integración en local, arranca MySQL 8 con `MYSQL_ROOT_PASSWORD=root` y `MYSQL_DATABASE=ferreclick_ci`, define las mismas variables dummy del workflow y ejecuta el comando del job.
 
+### Prueba manual con datos demo (`dev`)
+
+`scripts/dev-demo-seed.sql` permite probar el backend con un usuario `CUSTOMER`, otro `ADMIN` y datos de negocio coherentes. Es un script manual, **no una migración Flyway**: Flyway sigue aplicando `V1`–`V4` y el seed no se ejecuta en `test` ni en `prod`. El registro público continúa rechazando `ADMIN` (A-07); la cuenta administrativa solo existe al sembrar la base de datos en desarrollo.
+
+1. Arranca MySQL 8 en local:
+
+   ```bash
+   docker run -d --name ferreclick-manual \
+     -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=db_hyt3 \
+     -p 3306:3306 mysql:8.0
+   ```
+
+   Espera a que acepte conexiones:
+
+   ```bash
+   docker exec ferreclick-manual mysqladmin ping -h 127.0.0.1 -uroot -proot --silent
+   ```
+
+2. Exporta las variables del perfil `dev` y arranca la aplicación (usa `./mvnw`, no Compose, porque Compose ejecuta `prod`):
+
+   ```bash
+   export CLOUDINARY_CLOUD_NAME=dev-cloud
+   export CLOUDINARY_API_KEY=dev-key
+   export CLOUDINARY_API_SECRET=dev-secret
+   export CLOUDINARY_FOLDER=dev-folder
+   export MY_JAVA_FOLDER_PATH=/tmp/ferreclick/java
+   export MY_FRONT_FOLDER_PATH=/tmp/ferreclick/front
+   export EXPIRATION_IN_MINUTES=60
+   export SECRET_KEY=manual-test-secret-key-with-at-least-32-bytes
+   export CORS_ALLOWED_ORIGINS=http://localhost:4200
+   mkdir -p "$MY_JAVA_FOLDER_PATH" "$MY_FRONT_FOLDER_PATH"
+
+   ./mvnw spring-boot:run
+   ```
+
+   Espera a ver `Started FerreclickBackendApplication`; en ese momento Flyway ya creó el esquema y sembró roles y permisos.
+
+3. Aplica el seed:
+
+   ```bash
+   mysql -h127.0.0.1 -uroot -proot db_hyt3 < scripts/dev-demo-seed.sql
+   ```
+
+   El script es idempotente y puede repetirse: inserta por claves naturales y no duplica filas.
+
+4. Consulta los identificadores generados:
+
+   ```bash
+   mysql -h127.0.0.1 -uroot -proot db_hyt3 -e \
+     "SELECT u.id, u.email, r.name AS role FROM user u JOIN role r ON r.id = u.role_id WHERE u.email LIKE '%.demo@ferreclick.test'; SELECT id, name, price FROM product;"
+   ```
+
+5. Inicia sesión con cada cuenta y copia el valor `jwt` de la respuesta:
+
+   ```bash
+   curl -s localhost:8080/api/auth/login \
+     -H 'Content-Type: application/json' \
+     -d '{"email":"cliente.demo@ferreclick.test","password":"Cliente123"}'
+
+   curl -s localhost:8080/api/auth/login \
+     -H 'Content-Type: application/json' \
+     -d '{"email":"admin.demo@ferreclick.test","password":"Admin123"}'
+   ```
+
+   | Rol | Email | Contraseña |
+   |---|---|---|
+   | `CUSTOMER` | `cliente.demo@ferreclick.test` | `Cliente123` |
+   | `ADMIN` | `admin.demo@ferreclick.test` | `Admin123` |
+
+6. Prueba desde `/swagger-ui/index.html` pulsando **Authorize** y enviando `Bearer <jwt>`, o con `curl` y la cabecera `Authorization: Bearer <jwt>`.
+
+   | Rol | Debe devolver `200` | Debe devolver `403` |
+   |---|---|---|
+   | `CUSTOMER` | `GET /api/products`, `POST /api/cart/add-product`, `GET /api/cart/{customerId}`, `POST /api/cart/pay/{customerId}` | `POST /api/products`, `POST /api/product-categories`, `GET /api/analytics/monthly-revenue` |
+   | `ADMIN` | Los anteriores más `GET /api/analytics/top-products`, `GET /api/analytics/category-distribution` y las rutas de productos/categorías | — |
+
+   `POST /api/products` usa `multipart/form-data`. Si se envía sin los campos obligatorios, la validación responde `400` antes de la autorización; para comprobar el `403` de `CUSTOMER`, envía un cuerpo multipart válido.
+
+   Ejemplo de carrito v1 (sustituye los IDs por los de tu base):
+
+   ```bash
+   curl -s localhost:8080/api/cart/add-product \
+     -H 'Authorization: Bearer <jwt>' -H 'Content-Type: application/json' \
+     -d '{"userId":1,"productId":1,"quantity":3}'
+   ```
+
+   La respuesta usa `productId`, no `producId` (A-22/T-24). En V2 usa `/api/v2/auth/login`, `/api/v2/cart/...` y el envelope `{ "data": ... }` con identificador `id`.
+
+7. Los seis carritos completados del cliente tienen fechas de junio a noviembre de 2026, por lo que `GET /api/analytics/monthly-revenue` con el JWT de `ADMIN` muestra varios meses con ingresos, productos y categorías.
+
+8. Al terminar:
+
+   ```bash
+   docker rm -f ferreclick-manual
+   ```
+
+El alta de productos desde la API con `ADMIN` sigue exigiendo credenciales reales de Cloudinary o un stub; los productos sembrados ya son suficientes para carrito, catálogo y analítica.
+
 ## Arquitectura
 
 El flujo es `web/controller` → interfaces de servicio → `service/impl` → repositorios JPA, con DTOs en el paquete `DTOs` (mayúscula) y utilidades de conversión en `utils/DtoConverter`.
