@@ -151,7 +151,7 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; T-22, T-21 y T-19 quedaron ejecutadas el 2026-11-29 y resta T-20. T-23 queda acordada como tarea separada, con dependencia de T-16 y T-20, para no mezclar la superficie V2 con un cambio del workflow de CI.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; las cuatro quedaron ejecutadas y verificadas el 2026-11-29, con T-20 cometida como `d48749d` en `feature/t20-api-v2` y fusión en `main` autorizada. T-23 queda acordada como tarea separada, con dependencia de T-16 y T-20, para no mezclar la superficie V2 con un cambio del workflow de CI.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
@@ -357,7 +357,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Criterios de aceptación:** desaparece el aviso de serialización inestable de Spring; el JSON de los dos endpoints paginados es idéntico byte a byte al actual.
 - **Verificación:** `./mvnw -Dtest=ProductControllerTest test`, comparación del JSON completo y `./mvnw -B -ntp clean verify`.
 
-### T-20 — Estandarización de contratos en V2 (aprobada)
+### T-20 — Estandarización de contratos en V2 (aprobada; ejecutada, verificada y cometida como `d48749d`)
 
 - **Objetivo:** ofrecer una superficie `/api/v2` con respuestas uniformes sin romper el consumidor actual de `/api/...`.
 - **Descripción:** implementar el contrato V2 derivado de A-17 y aprobado el 2026-11-29: prefijo `/api/v2/...` para todas las rutas de negocio actuales (`auth`, `user`, `products`, `product-categories`, `cart`, `analytics`), envelope de éxito `{ "data": <payload> }` con la paginación dentro de `data`, códigos uniformes (`201 + body + Location` para altas, `200 + body` para lecturas y actualizaciones, `204` para borrados), paginación con `org.springframework.data.web.PagedModel` e identificador `id` en V2. Quedan fuera Swagger, `/v3/api-docs` y `/api/contar-lineas*`. El consumidor Angular se migra fuera de este repositorio. T-19 no se absorbe porque v1 no cambia.
@@ -365,7 +365,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Archivos:** nuevos controladores/DTOs versionados, tests de contrato, documentación de API y OpenAPI.
 - **Dependencias:** T-13, T-19, A-17 y la aprobación del contrato V2 (ya concedida); se ejecuta después de T-22 y T-21. No modifica el total de 17 tareas aprobadas.
 - **Criterios de aceptación:** v1 conserva `producId`, códigos y formatos actuales según T-19; V2 aplica el contrato acordado con `data` y `PagedModel`; la documentación distingue ambas versiones.
-- **Verificación:** tests de contrato para ambas superficies, `./mvnw -B -ntp clean verify` sin secretos ni MySQL externo y validación complementaria con MySQL 8 mediante `docker compose up --build -d` (Flyway `V1`–`V4` y rutas v1/v2 con JWT). El resultado de esa validación real se registrará en `PROJECT_PROGRESS.md`.
+- **Verificación:** tests de contrato para ambas superficies, `./mvnw -B -ntp clean verify` sin secretos ni MySQL externo y validación complementaria con MySQL 8 mediante `docker compose up --build -d` (Flyway `V1`–`V4` y rutas v1/v2 con JWT). Ejecutada: 129 tests herméticos en verde y validación real con MySQL 8 en verde; el detalle está en `PROJECT_PROGRESS.md`. Commit `d48749d` creado y fusión en `main` autorizada por el usuario; sin push.
 
 ### T-21 — Respuesta 404 para rutas inexistentes (aprobada)
 
