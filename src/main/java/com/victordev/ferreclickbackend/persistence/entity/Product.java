@@ -23,7 +23,7 @@ public class Product {
      */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @JsonProperty("producId")
+    @JsonProperty("productId")
     private Long id;
     /**
      * Nombre del producto.

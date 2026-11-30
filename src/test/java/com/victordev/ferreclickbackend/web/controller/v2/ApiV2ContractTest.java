@@ -132,7 +132,7 @@ class ApiV2ContractTest {
     }
 
     @Test
-    @DisplayName("GET /api/v2/user/{id} devuelve 200 con id en lugar de producId")
+    @DisplayName("GET /api/v2/user/{id} devuelve 200 con id")
     void getUserReturnsEnvelopedUser() throws Exception {
         when(userService.getUser(9L)).thenReturn(userDto());
 
@@ -288,6 +288,7 @@ class ApiV2ContractTest {
                 .andExpect(header().string("Location", "/api/v2/cart/9"))
                 .andExpect(jsonPath("$.data.product.id").value(7))
                 .andExpect(jsonPath("$.data.product.producId").doesNotExist())
+                .andExpect(jsonPath("$.data.product.productId").doesNotExist())
                 .andExpect(jsonPath("$.data.quantity").value(2));
     }
 
@@ -305,6 +306,7 @@ class ApiV2ContractTest {
                 .andExpect(jsonPath("$.data.cartItems[0].id").value(11))
                 .andExpect(jsonPath("$.data.cartItems[0].product.id").value(7))
                 .andExpect(jsonPath("$.data.cartItems[0].product.producId").doesNotExist())
+                .andExpect(jsonPath("$.data.cartItems[0].product.productId").doesNotExist())
                 .andExpect(jsonPath("$.data.cartItems[0].quantity").value(2));
     }
 

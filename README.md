@@ -129,7 +129,7 @@ El flujo es `web/controller` → interfaces de servicio → `service/impl` → r
 
 `/swagger-ui/index.html` y `/v3/api-docs` están disponibles sin autenticación en todos los perfiles (A-19). La UI define el esquema `bearerAuth` para enviar `Authorization: Bearer <JWT>` en los endpoints protegidos.
 
-La documentación distingue dos superficies en el mismo esquema OpenAPI (`v1+v2`). El contrato v1 (`/api/...`) se describe tal como existe: `producId`, códigos y formatos de éxito no uniformes y errores `{status, message, timestamp}`; no se aplica un envelope global ni se renombra `producId` (A-17). Los dos listados paginados usan el DTO propio `PageResponse`, que reproduce byte a byte el JSON que antes generaba `PageImpl`, sin depender de su estructura interna. El contrato V2 (`/api/v2/...`) se describe aparte con envelope `{ "data": ... }`, `PagedModel`, identificador `id` y códigos uniformes (T-20).
+La documentación distingue dos superficies en el mismo esquema OpenAPI (`v1+v2`). El contrato v1 (`/api/...`) se describe tal como existe: códigos y formatos de éxito no uniformes y errores `{status, message, timestamp}`; no se aplica un envelope global (A-17). El identificador de producto en las respuestas de carrito de v1 es `productId` (A-22), mientras que V2 usa `id`. Los dos listados paginados usan el DTO propio `PageResponse`, que reproduce byte a byte el JSON que antes generaba `PageImpl`, sin depender de su estructura interna. El contrato V2 (`/api/v2/...`) se describe aparte con envelope `{ "data": ... }`, `PagedModel`, identificador `id` y códigos uniformes (T-20).
 
 CORS usa `CORS_ALLOWED_ORIGINS` como lista separada por comas (A-18): `dev` y `test` usan `http://localhost:4200` por defecto, mientras `prod` exige la variable y rechaza `*`. Se mantienen los métodos `HEAD`, `GET`, `PUT`, `POST`, `DELETE` y `PATCH`; se declaran `Authorization` y `Content-Type` como headers permitidos, se expone `Location` y `allowCredentials` sigue en `false`.
 
@@ -167,7 +167,7 @@ Reglas del contrato:
 - Altas (`POST /user/register`, `POST /products`, `POST /product-categories`, `POST /cart/add-product`) devuelven `201`, cuerpo y cabecera `Location`. Lecturas y actualizaciones devuelven `200` con cuerpo. Borrados devuelven `204` sin cuerpo.
 - Según A-21, `POST /auth/logout` y `POST /cart/pay/{userId}` son operaciones sin recurso propio y devuelven `204` sin cuerpo.
 - Los dos listados de productos usan `org.springframework.data.web.PagedModel` dentro de `data`: `data.content` y `data.page`. En v1 la forma paginada se conserva byte a byte.
-- El identificador de producto se expone como `id`, también dentro de las respuestas de carrito. En v1 sigue siendo `producId`.
+- El identificador de producto se expone como `id`, también dentro de las respuestas de carrito. En v1 se expone como `productId` en `POST /api/cart/add-product` y `GET /api/cart/{userId}` (A-22); ya no se usa `producId`.
 - Creación y actualización de productos siguen siendo `multipart/form-data`, no JSON. El resto de entradas conserva los DTO y validaciones de v1.
 - Swagger, `/v3/api-docs` y `/api/contar-lineas*` quedan fuera de V2. La migración del consumidor Angular se hace fuera de este repositorio.
 
@@ -181,13 +181,12 @@ Reglas del contrato:
 - `/api/auth/logout` no revoca el JWT emitido: el token sigue vigente hasta que expira.
 - Las métricas de analítica son coherentes entre sí y usan carritos completados; `year` es el único campo aditivo autorizado. Según A-17, el resto de contratos de v1 se conserva; la estandarización quedó implementada en la superficie V2 separada de T-20.
 - Al borrar un producto o reemplazar su imagen se elimina el objeto de Cloudinary antes de modificar la BD y se borran todas las filas de `image` con la URL exacta anterior (A-14/A-15). Si Cloudinary falla, se conservan producto y fila y se responde `500`; no hay atomicidad distribuida ni outbox. El `publicId` se deriva de URLs canónicas, con transformación, versión o firma; una URL no interpretable falla explícitamente (A-16).
-- Los errores usan `{status, message, timestamp}` en v1 y en V2. Las respuestas de éxito de v1 no son uniformes y OpenAPI las documenta como tal; V2 añade el envelope y los códigos uniformes descritos arriba. Como excepciones autorizadas en v1 (A-20 y T-21), crear un segundo carrito activo devuelve `409` y una ruta no registrada devuelve `404` con ese cuerpo, en todos los perfiles. En `prod`, `/api/contar-lineas*` no está registrado (A-08) y por tanto responde `404`, no `500`.
+- Los errores usan `{status, message, timestamp}` en v1 y en V2. Las respuestas de éxito de v1 no son uniformes y OpenAPI las documenta como tal; V2 añade el envelope y los códigos uniformes descritos arriba. Como excepciones autorizadas en v1, crear un segundo carrito activo devuelve `409` (A-20), una ruta no registrada devuelve `404` (T-21) y el identificador de producto de las respuestas de carrito se renombró de `producId` a `productId` con ruptura seca (A-22/T-24), en todos los perfiles. En `prod`, `/api/contar-lineas*` no está registrado (A-08) y por tanto responde `404`, no `500`. El consumidor Angular debe migrarse fuera de este repositorio antes del despliegue.
 
 ## Comportamientos a preservar
 
 Salvo decisión explícita, se conservan estos comportamientos heredados:
 
-- El identificador de producto se serializa como `producId`.
 - Añadir un producto existente al carrito **sobrescribe** la cantidad, no la acumula.
 - `/api/cart/pay/{userId}` es un pago simulado: marca el carrito como completado y crea uno nuevo; no hay pasarela ni entidad `Order`.
 - El registro con rol `ADMIN` está bloqueado.

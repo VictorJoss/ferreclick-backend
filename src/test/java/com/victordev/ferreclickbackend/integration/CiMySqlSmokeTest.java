@@ -114,7 +114,8 @@ class CiMySqlSmokeTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(addToCartRequest(userId, product.getId())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.product.producId").value(product.getId()));
+                .andExpect(jsonPath("$.product.productId").value(product.getId()))
+                .andExpect(jsonPath("$.product.producId").doesNotExist());
 
         mockMvc.perform(post("/api/v2/cart/add-product")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
@@ -128,6 +129,12 @@ class CiMySqlSmokeTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.cartItems[0].product.id").value(product.getId()));
+
+        mockMvc.perform(get("/api/cart/{userId}", userId)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cartItems[0].product.productId").value(product.getId()))
+                .andExpect(jsonPath("$.cartItems[0].product.producId").doesNotExist());
 
         mockMvc.perform(get("/api/v2/products")
                         .param("page", "0")

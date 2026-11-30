@@ -27,7 +27,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Ferreclick API")
                         .version("v1+v2")
-                        .description("v1 (/api): contrato heredado con producId, códigos y formatos de éxito "
+                        .description("v1 (/api): contrato heredado con productId (A-22), códigos y formatos de éxito "
                                 + "existentes y paginación estable. V2 (/api/v2): envelope {data}, paginación "
                                 + "PagedModel, identificador id y códigos 201/200/204. En ambas superficies los "
                                 + "errores conservan {status, message, timestamp} y los endpoints protegidos "

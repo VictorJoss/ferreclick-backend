@@ -132,7 +132,7 @@ Prioridades:
 - **P2:** mejoras importantes de mantenibilidad.
 - **P3:** mejoras opcionales; no incluidas en las 17 tareas aprobadas.
 
-T-18, T-19, T-20, T-21, T-22, T-23 y T-24 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21/T-23 aprobadas el 2026-11-29. T-23 separa la integración de MySQL en CI del trabajo de contratos de T-20. T-24 deriva de A-22, aprobada el 2026-11-29 como excepción a A-17 para corregir `producId` en v1.
+T-18, T-19, T-20, T-21, T-22, T-23 y T-24 están aprobadas pero no se contabilizan en el total original de 17: T-18 ya ejecutada, T-22 derivada de D10/A-20, y T-19/T-20/T-21/T-23 aprobadas el 2026-11-29. T-23 separa la integración de MySQL en CI del trabajo de contratos de T-20. T-24 deriva de A-22, aprobada y ejecutada el 2026-11-29 como excepción a A-17 para corregir `producId` en v1.
 
 Dependencias:
 
@@ -151,7 +151,7 @@ T-01
  └─ T-17 ← T-05, T-15, T-16
 ```
 
-T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; las cuatro quedaron ejecutadas y verificadas el 2026-11-29, con T-20 cometida como `d48749d` en `feature/t20-api-v2` y fusión en `main` autorizada. T-23 queda acordada como tarea separada, con dependencia de T-16 y T-20, para no mezclar la superficie V2 con un cambio del workflow de CI. T-24 (A-22) depende de T-20 y es un cambio rupturista en v1; no se ha fijado un orden entre T-23 y T-24.
+T-22 (A-20) ← T-11; ejecutada el 2026-11-29, antes de T-20. Orden acordado: T-22 → T-21 → T-19 → T-20; las cuatro quedaron ejecutadas y verificadas el 2026-11-29, con T-20 cometida como `d48749d` en `feature/t20-api-v2` y fusión en `main` autorizada. T-23 queda acordada como tarea separada, con dependencia de T-16 y T-20, para no mezclar la superficie V2 con un cambio del workflow de CI. T-24 (A-22) depende de T-20, es un cambio rupturista en v1 y se ejecutó el 2026-11-29 después de T-23; T-17 sigue diferida por indicación del usuario.
 
 Regla: **T-03 va antes de T-08 a T-12**. Sin tests de caracterización, las correcciones podrían alterar comportamiento heredado sin detectarlo.
 
@@ -397,7 +397,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Criterios de aceptación:** CI ejecuta ambos jobs en `push` a `main` y `pull_request`; el job hermético sigue pasando sin MySQL; el job de integración arranca MySQL 8, aplica las cuatro migraciones y comprueba respuestas v1/v2; ningún paso requiere Cloudinary real ni secretos.
 - **Verificación:** ejecutada con un push autorizado a `main` el 2026-11-29; run `46331528992` terminó `success` con los jobs `verify` y `mysql-integration` en verde. El trigger `pull_request` sigue sin haberse probado; su validación requiere autorización para abrir un PR de prueba. No se publican imágenes.
 
-### T-24 — Corrección de `producId` a `productId` en v1 (aprobada, pendiente de ejecución)
+### T-24 — Corrección de `producId` a `productId` en v1 (completada y verificada)
 
 - **Objetivo:** eliminar la errata `producId` del contrato v1 sin alterar la superficie V2 de T-20.
 - **Descripción:** sustituir la serialización JSON de la entidad `Product` de `producId` a `productId` con ruptura seca, sin emitir ambos nombres durante una transición. El cambio alcanza solo a `POST /api/cart/add-product` y `GET /api/cart/{userId}`; la columna de base de datos sigue siendo `id` y no se crea ninguna migración nueva. V2 conserva `id` y no debe exponer `productId`. Es la excepción A-22 a A-17: el consumidor Angular se migra fuera de este repositorio antes del despliegue.
@@ -405,14 +405,14 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Archivos:** `Product.java` (`@JsonProperty`), javadoc de `CartProductResponse`, descripción de v1 en `OpenApiConfig`, tests de contrato de carrito v1 y V2, `README.md` y documentación de proceso. No se modifica el esquema ni la lógica de negocio.
 - **Dependencias:** T-20 y A-22, con aprobación del usuario ya concedida. No modifica el total de 17 tareas aprobadas. No se ha fijado un orden frente a T-23.
 - **Criterios de aceptación:** los dos endpoints de carrito de v1 exponen `productId` y ya no `producId`; V2 sigue usando `id` sin `producId` ni `productId`; códigos de estado, `@PreAuthorize`, cuerpo de errores y JSON paginado de v1 permanecen intactos.
-- **Verificación:** `./mvnw -B -ntp clean verify` hermético; validación recomendada con MySQL 8 vía Docker Compose confirmando que Flyway sigue en `V4`. Sin push salvo autorización explícita.
+- **Verificación:** ejecutada con `./mvnw -B -ntp clean verify` hermético (131 tests en verde), 27 tests de los contratos afectados y 2 tests contra un MySQL 8 efímero que aplicó `V1`–`V4` (`now at version v4`). El detalle está en `PROJECT_PROGRESS.md`. Sin commit ni push salvo autorización explícita.
 
 ## 8. Criterios generales de finalización
 
 1. `./mvnw -B -ntp clean verify` pasa desde un checkout limpio, sin MySQL externo, Cloudinary ni secretos.
 2. `docker compose up --build` crea la BD, aplica migraciones, siembra datos esenciales y levanta la aplicación.
 3. CI pasa en PRs y en `main`; no publica imágenes ni despliega.
-4. No se cambian contratos existentes de v1 (formatos de éxito, códigos, endpoints) sin decisión documentada; A-17 autoriza los cambios de forma solo en una V2 futura (T-20). Excepciones autorizadas en v1: el campo aditivo `year` en `monthly-revenue` (A-11), el `404` para rutas inexistentes (T-21), el `409` al crear un segundo carrito activo (A-20/T-22) y el renombrado `producId` → `productId` con ruptura seca (A-22/T-24, pendiente de ejecución). T-19 conserva el JSON paginado byte a byte.
+4. No se cambian contratos existentes de v1 (formatos de éxito, códigos, endpoints) sin decisión documentada; A-17 autoriza los cambios de forma solo en una V2 futura (T-20). Excepciones autorizadas en v1: el campo aditivo `year` en `monthly-revenue` (A-11), el `404` para rutas inexistentes (T-21), el `409` al crear un segundo carrito activo (A-20/T-22) y el renombrado `producId` → `productId` con ruptura seca (A-22/T-24, ejecutada). T-19 conserva el JSON paginado byte a byte.
 5. El comportamiento actual de cantidad, pago simulado y bloqueo de `ADMIN` se preserva o se cambia solo por decisión explícita.
 6. README, `AGENTS.md` y configuración coinciden con el código ejecutable.
 7. No se añaden inventario, órdenes, pasarela de pago, frontend ni Kubernetes.
@@ -425,7 +425,7 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 | Seed con permisos incorrectos bloquee al frontend | Definir matriz con D3 antes de T-05; test de authorities | T-05, T-06 |
 | Restringir analítica rompa al consumidor de métricas | A-10: el cliente web debe enviar un JWT de `ADMIN`; verificar 401/403/200 en T-10 | T-10 |
 | H2 no reproduzca comportamiento MySQL | Mantener JPQL, no SQL nativo; capa opcional con Testcontainers MySQL | T-02, T-06 |
-| Cambiar `producId` rompa el consumidor Angular | A-17 lo conservó en v1 y T-20 lo evita en V2; A-22 autoriza la ruptura seca en T-24, con migración del consumidor Angular fuera de este repositorio antes del despliegue | T-13, T-19, T-20, T-24 (aprobada, pendiente) |
+| Cambiar `producId` rompa el consumidor Angular | A-17 lo conservó en v1 y T-20 lo evita en V2; A-22 autorizó la ruptura seca en T-24, con migración del consumidor Angular fuera de este repositorio antes del despliegue | T-13, T-19, T-20, T-24 (ejecutada) |
 | CORS quede abierto a cualquier origen en `prod` | A-18: exigir `CORS_ALLOWED_ORIGINS` sin default en `prod`, rechazar `*` y fallar en el arranque; default `http://localhost:4200` solo en `dev`/`test` | T-13 |
 | Quitar endpoints de métricas rompa consumo del frontend | A-08 los limita a `dev`/`metrics`; el cliente web se ajusta fuera de este repositorio | T-07, T-15 |
 | Llamadas a Cloudinary dentro de transacciones dejen estados inconsistentes | Tests con mock y compensación explícita | T-12 |
@@ -453,6 +453,6 @@ Las decisiones D1–D8 provienen del plan aprobado. D9 formaliza la pregunta que
 | D12 | Orden de borrado y fallo de Cloudinary | T-12 | Resuelta (A-15) |
 | D13 | Formatos de URL para `extractPublicId` | T-12 | Resuelta (A-16) |
 
-A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la tarea aprobada derivada de A-17 para estandarizar contratos en V2; T-19 conserva el JSON actual de v1 byte a byte y por eso no se absorbe en T-20. T-21 es la tarea aprobada derivada del hallazgo de T-15 sobre rutas inexistentes; T-22 ejecuta A-20. Las cuatro quedaron aprobadas el 2026-11-29 y rige el orden T-22 → T-21 → T-19 → T-20. T-23 lleva la validación MySQL a CI y quedó completada y verificada en GitHub el 2026-11-29 (run `46331528992`); T-24 ejecuta A-22 y sigue aprobada y pendiente, sin orden fijo entre ellas.
+A-18 y A-19 no tienen ID D porque no estaban en el plan original: fijan, respectivamente, la parametrización fail-closed de CORS y la visibilidad pública de Swagger/OpenAPI para T-13. T-20 es la tarea aprobada derivada de A-17 para estandarizar contratos en V2; T-19 conserva el JSON actual de v1 byte a byte y por eso no se absorbe en T-20. T-21 es la tarea aprobada derivada del hallazgo de T-15 sobre rutas inexistentes; T-22 ejecuta A-20. Las cuatro quedaron aprobadas el 2026-11-29 y rige el orden T-22 → T-21 → T-19 → T-20. T-23 lleva la validación MySQL a CI y quedó completada y verificada en GitHub el 2026-11-29 (run `46331528992`); T-24 ejecutó A-22 y quedó completada y verificada el mismo día. T-17 permanece diferida por indicación del usuario.
 
 No quedan decisiones pendientes: rige la regla conservadora de A-02, **preservar el comportamiento observado y documentarlo como conocido**, salvo las excepciones autorizadas explícitamente en A-20, T-21 y A-22/T-24.

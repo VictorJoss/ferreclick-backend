@@ -4,8 +4,8 @@ import com.victordev.ferreclickbackend.persistence.entity.Product;
 
 /**
  * Producto incluido en las respuestas de carrito del contrato V2.
- * La entidad {@link Product} serializa su identificador como {@code producId}
- * en v1, por lo que V2 usa este DTO para exponerlo como {@code id}.
+ * La entidad {@link Product} serializa su identificador como {@code productId}
+ * en v1 (A-22), por lo que V2 usa este DTO para exponerlo como {@code id}.
  */
 public record CartProductResponse(
         Long id,
