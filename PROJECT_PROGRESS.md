@@ -13,9 +13,9 @@
 | Fase actual | Fase 6 — Cierre |
 | Estado de la fase actual | Pendiente (0/1 tareas completadas) |
 | Progreso global | 16/17 tareas completadas |
-| Ejecución en esta sesión | T-20 implementada y verificada en `feature/t20-api-v2`: 129 tests herméticos en verde y validación real con MySQL 8 vía Docker Compose; commit `d48749d`, fusión en `main` autorizada y ejecutada a continuación; sin push |
+| Ejecución en esta sesión | Solo documentación: se registra A-22 (excepción a A-17 para corregir `producId` a `productId` en v1 con ruptura seca) y su ejecución como T-24, aprobada y pendiente; sin código ni README modificados |
 
-T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22, T-21, T-19 y T-20 quedaron completadas y verificadas, en ese orden; T-20 fue cometida como `d48749d` en `feature/t20-api-v2` y el usuario autorizó su fusión en `main`. El 2026-11-29 se acordó además que T-20 incluirá una validación real con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético que sigue siendo la puerta automática, y que la integración de MySQL en CI se hará en T-23, aprobada como tarea separada tras T-16 y T-20.
+T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuario indicó que no la tocará por ahora. El push a `main` realizado en `5b8d850` publicó también los commits anteriores, por lo que las menciones históricas «sin push» en los registros de T-01..T-18 quedan subsanadas y no se reescriben esos registros. A-17/A-18/A-19 quedaron aplicadas en T-13: no se cambiaron contratos de v1, `prod` exige orígenes explícitos sin `*` y Swagger/OpenAPI es público. T-18 quedó ejecutada, verificada y commiteada como `4b4402e` en `chore/t18-mvnw-executable` (no contabilizada en las 17 tareas del plan) y quedó publicada en el mismo push. El 2026-11-29 se resolvió D10 como A-20 y se aprobó su ejecución como T-22; T-19, T-20 y T-21 también quedaron aprobadas. Ninguna de estas cuatro se contabiliza en el total de 17. T-22, T-21, T-19 y T-20 quedaron completadas y verificadas, en ese orden; T-20 fue cometida como `d48749d` en `feature/t20-api-v2` y el usuario autorizó su fusión en `main`. El 2026-11-29 se acordó además que T-20 incluirá una validación real con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético que sigue siendo la puerta automática, y que la integración de MySQL en CI se hará en T-23, aprobada como tarea separada tras T-16 y T-20. El mismo día el usuario pidió una excepción a A-17 para corregir la errata `producId` en v1: se registró como **A-22**, con nombre final `productId` y ruptura seca, y su ejecución quedó aprobada como **T-24**, pendiente de ejecutar.
 
 ## Bloqueos
 
@@ -24,7 +24,7 @@ T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuari
 - Ninguno derivado de T-14 ni T-15: T-14 (`9208454`) y T-15 (`2f8b657`) quedaron fusionadas en `main` y publicadas con el push a `5b8d850`. No se añadió Actuator y el Dockerfile sigue aplicando `chmod +x mvnw` dentro del contenedor.
 - T-16 quedó verificada con el trigger `push` a `main` (run `46223950545`, `success`). Queda como limitación documentada que el trigger `pull_request` no se ejecutó: el usuario optó por no abrir PR de prueba. Esto no bloquea T-17.
 - Hallazgo documental para T-17: `README.md` todavía afirma en la sección de comandos que `mvnw` tiene modo `100644`, pero T-18 dejó `100755` en el índice. No se corrigió en T-16 para no mezclar objetivos; T-17 debe alinear esa frase con el código ejecutable.
-- No quedan decisiones pendientes: D10 se resolvió el 2026-11-29 como A-20 y su ejecución, T-22, quedó completada en una sesión anterior. T-21 y T-19 quedaron completadas en sesiones posteriores; solo T-20 sigue aprobada y pendiente, sin bloquear el estado actual del repositorio.
+- No quedan decisiones pendientes: D10 se resolvió el 2026-11-29 como A-20 y su ejecución, T-22, quedó completada en una sesión anterior. T-21, T-19 y T-20 quedaron completadas en sesiones posteriores; T-23 y T-24 siguen aprobadas y pendientes, sin bloquear el estado actual del repositorio.
 - T-10 quedó implementada, verificada, commiteada como `27bffa7` y fusionada en `main` sin push: D4 y D5 se aplicaron como A-10 y A-11. D6 seguía pendiente en ese momento para el resto de contratos, pero no impidió el campo aditivo `year`; quedó resuelta después como A-17.
 - La limitación de MySQL quedó resuelta para el arranque `prod`: T-15 levantó MySQL 8 con Compose y verificó `V1`–`V3`, seed, registro y lectura con JWT. No se probó contra una instancia MySQL externa al host ni contra la BD `db_hyt3` del perfil `dev`.
 - Hallazgo de T-15 (resuelto en T-21): rutas inexistentes como `/api/contar-lineas` en `prod` y `/api/definitely-not-here` devolvían `500` con `{status,message,timestamp}` porque `GlobalExceptionHandler` capturaba `Exception` de forma genérica. T-21 mapea la excepción de “sin handler” a `404` sin alterar los errores de dominio; no se corrigió en T-15 por estar fuera de alcance y porque A-17 exigía aprobación para cambiar contratos de v1, concedida el 2026-11-29.
@@ -49,6 +49,7 @@ T-01 a T-16 quedan completadas/verificadas; T-17 sigue **Pendiente** y el usuari
 | D11 — Limpieza de fila `Image` | T-12 | Resuelta como A-14: borrar en borrado y reemplazo |
 | D12 — Fallo de Cloudinary | T-12 | Resuelta como A-15: remoto en transacción, rollback y `500` |
 | D13 — `extractPublicId` | T-12 | Resuelta como A-16: canónica + transformación/versión/firma, fallo explícito |
+| A-22 — Errata `producId` en v1 (decisión nueva) | T-24 | Aprobada el 2026-11-29: `productId` con ruptura seca, excepción a A-17; V2 conserva `id`; pendiente de ejecución |
 
 D7 quedó resuelta el 2026-11-28 como A-08: los endpoints solo se registran en `dev`/`metrics` y T-15 no necesita montar volúmenes para `prod`.
 
@@ -99,6 +100,7 @@ A-18 decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` como lista separada por
 | T-21 | 3+ | P2 | Completada | Hallazgo de T-15 resuelto; excepción autorizada a A-17 el 2026-11-29 |
 | T-22 | 2/3 | P1 | Completada | Commit `d49c650` fusionado en `main`; sin push |
 | T-23 | 5 | P1 | Aprobada (pendiente de ejecución) | CI con MySQL efímero; depende de T-16 y T-20 |
+| T-24 | 3+ | P2 | Aprobada (pendiente de ejecución) | Excepción A-22 a A-17: `productId` en v1 con ruptura seca; depende de T-20 |
 
 Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y verificación de cada ID están en [`PROJECT_PLAN.md`](PROJECT_PLAN.md), sección 7. No se duplican aquí.
 
@@ -115,11 +117,11 @@ Los objetivos, descripciones, archivos, dependencias, criterios de aceptación y
 | 6 | Cierre | 1 | 0 | 0 |
 | **Total** |  | **1** | **0** | **16** |
 
-T-18, T-21 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19, T-20 y T-23 siguen aprobadas y sin contabilizarse. El conteo de fases no cambia porque ninguna de esas tareas pertenece a las 17 originales.
+T-18, T-21 y T-22 están completadas pero no se incluyen en el conteo de las 17 tareas del plan original; T-19, T-20, T-23 y T-24 siguen aprobadas y sin contabilizarse. El conteo de fases no cambia porque ninguna de esas tareas pertenece a las 17 originales.
 
 ## Próxima acción sugerida
 
-T-20 quedó ejecutada y verificada con las dos capas acordadas: `./mvnw -B -ntp clean verify` (129 tests) y validación real con MySQL 8 mediante Docker Compose. El usuario autorizó el commit `d48749d` y la fusión de `feature/t20-api-v2` en `main`; después corresponde **T-23**, para añadir MySQL efímero a CI en un job separado. T-17 permanece diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes; T-22, T-21 y T-19 están fusionadas en `main` sin push.
+T-20 quedó ejecutada y verificada con las dos capas acordadas: `./mvnw -B -ntp clean verify` (129 tests) y validación real con MySQL 8 mediante Docker Compose. El usuario autorizó el commit `d48749d` y la fusión de `feature/t20-api-v2` en `main`. Quedan aprobadas y pendientes **T-23** (MySQL efímero en CI, job separado) y **T-24** (corrección `producId` → `productId` en v1 según A-22), sin orden fijo entre ellas. T-17 permanece diferida por indicación del usuario. El push de `5b8d850` publicó anteriormente el commit de T-18 (`4b4402e`) y el resto de commits pendientes; T-22, T-21 y T-19 están fusionadas en `main` sin push.
 
 ## Registro de ejecución
 
@@ -383,7 +385,7 @@ T-20 quedó ejecutada y verificada con las dos capas acordadas: `./mvnw -B -ntp 
 
 ### T-20 — Estandarización de contratos en V2
 
-- **Estado:** completada y verificada; cometida como `d48749d`; fusión en `main` autorizada y ejecutada a continuación; sin push.
+- **Estado:** completada y verificada; cometida como `d48749d` en `feature/t20-api-v2` y fusionada en `main` con `--ff-only`; sin push.
 - **Rama:** `feature/t20-api-v2` (creada desde `main` en `4fde1cc`, con `origin/main` en `0628b37` y sin novedades tras `git fetch`).
 - **Cambios realizados:** 23 rutas de negocio duplicadas bajo `/api/v2` en seis controladores (`auth`, `user`, `products`, `product-categories`, `cart`, `analytics`) con envelope `{"data": ...}`, identificador `id`, paginación `PagedModel` (`content`/`page`) y los códigos acordados en A-21: `201 + cuerpo + Location` para altas, `200 + cuerpo` para lecturas y actualizaciones y `204` sin cuerpo para `logout` y `pay`. `POST /api/v2/cart/add-product` devuelve `201` con cuerpo y `Location: /api/v2/cart/{userId}`. Los errores siguen usando `{status,message,timestamp}`. Se añadió `findUserIdByUsername` a `IUserService`/`UserServiceImpl` para el `Location` de registro; `OpenApiConfig` pasa a versión `v1+v2` y `README.md` documenta ambas superficies. No se tocó ningún controlador ni DTO de v1.
 - **Hallazgos resueltos durante la verificación:** el primer `clean verify` falló en tres tests de caracterización de v1 porque el orden de las propiedades de `Sort` (`sorted`/`unsorted`) variaba según el orden de carga de clases de la JVM. Se añadió `StableSortSerializer` como `@JsonComponent` para fijar `empty`, `sorted` y `unsorted` sin cambiar claves ni valores. La validación real reveló además que el matcher de `WebSecurity` para `GET /api/user/{userId}` no cubría `/api/v2/user/{userId}`, dejando la ruta V2 pública; se extendió el matcher sin modificar v1 y se cubrió con `UserReadAuthorizationTest`.
@@ -392,7 +394,17 @@ T-20 quedó ejecutada y verificada con las dos capas acordadas: `./mvnw -B -ntp 
 - **Resultados herméticos:** BUILD SUCCESS; 129 tests, 0 fallos, 0 errores y 0 omitidos. El JSON paginado de v1 conserva el orden byte a byte con `{"empty":true,"sorted":false,"unsorted":true}`. Los tests de contrato congelan las 23 rutas V2, la paridad de `@PreAuthorize` con v1 y la autoridad `user:read` en la lectura de usuarios de ambas versiones.
 - **Validación real complementaria:** `docker compose down -v && docker compose up --build -d` desde volumen vacío; los logs confirman perfil `prod`, MySQL 8.0 y `Successfully applied 4 migrations ... now at version v4`. Con JWT real se verificó: registro V2 `201` con `Location: /api/v2/user/1`, login `200`, lectura de usuario sin token `401` en v1 y V2 y con token `200` en ambas, listado v1 con `id` y paginación estable frente a V2 con `data.content`/`data.page` y `id` sin `producId` ni `_links`, `add-product` v1 `200` con `product.producId` frente a V2 `201` con `data.product.id` y `Location`, carritos v1/V2 `200` con sus respectivos identificadores, `pay` V2 `204` sin cuerpo, `logout` V2 `204` y v1 `200`, error V2 `404` con `{status,message,timestamp}` y `/v3/api-docs` con `v1+v2`. El stack se retiró con `docker compose down -v`.
 - **Rama y commit:** `feature/t20-api-v2`; creada desde `4fde1cc`, con `origin/main` en `0628b37`. Commit `d48749d` — `feat(api): add standardized /api/v2 contract`; el usuario autorizó el commit y la fusión en `main`. No se hizo push.
-- **Pendientes/bloqueos:** ninguno funcional. La fusión en `main` está autorizada y se ejecuta a continuación; el push sigue sin autorización. La siguiente tarea aprobada es T-23, que llevará esta validación real a CI con MySQL efímero. T-17 permanece diferida por indicación del usuario.
+- **Pendientes/bloqueos:** ninguno funcional. La fusión en `main` quedó ejecutada; el push sigue sin autorización. T-23 y T-24 quedaron aprobadas como siguientes tareas, sin orden fijo entre ellas. T-17 permanece diferida por indicación del usuario.
+
+### T-24 — Corrección de `producId` a `productId` en v1 (aprobada, pendiente de ejecución)
+
+- **Estado:** aprobada el 2026-11-29; documentada en esta sesión, sin código ejecutado ni commit. Depende de T-20, ya fusionada en `main`.
+- **Decisión aplicable:** A-22, excepción explícita a A-17. El usuario eligió `productId` como nombre definitivo y ruptura seca, sin alias temporal.
+- **Alcance previsto:** `Product.java` deja de serializar `producId` y pasa a `productId`, lo que afecta solo a `POST /api/cart/add-product` y `GET /api/cart/{userId}`. La columna de BD es `id` y no se añade ninguna migración. V2 conserva `id` sin `producId` ni `productId`.
+- **Cambios documentales previstos al ejecutarla:** javadoc de `CartProductResponse`, descripción de v1 en `OpenApiConfig`, `README.md` y los tests de contrato v1/V2. No cambian códigos, `@PreAuthorize`, errores ni la paginación byte a byte de T-19.
+- **Verificación prevista:** `./mvnw -B -ntp clean verify` y validación recomendada con MySQL 8 vía Docker Compose, confirmando que Flyway sigue en `V4`. Sin push salvo autorización explícita.
+- **Riesgo asumido:** ruptura del consumidor Angular actual, que debe migrarse fuera de este repositorio antes del despliegue.
+- **Pendientes/bloqueos:** ejecución pendiente; no se ha creado la rama de trabajo ni se han modificado archivos de código en esta sesión.
 
 ## Historial de actualizaciones
 
@@ -436,3 +448,4 @@ T-20 quedó ejecutada y verificada con las dos capas acordadas: `./mvnw -B -ntp 
 | 2026-11-29 | T-19 completada en `refactor/t19-paginacion-estable`: DTO `PageResponse` para los dos listados paginados, JSON de v1 congelado byte a byte en tres tests y README actualizado. `clean verify` con 99 tests en verde y sin secretos; desaparece el aviso de serialización de `PageImpl`. Commit `f89bbd5` fusionado en `main` con `--ff-only`, sin push. Siguiente tarea T-20. |
 | 2026-11-29 | Se acuerda la validación real de T-20 con MySQL 8 mediante Docker Compose, complementaria al `clean verify` hermético, y se aprueba T-23 para integrar MySQL en CI en un job separado tras T-16 y T-20. Solo documentación en `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`; sin código. Commit `036ac14` fusionado en `main` con `--ff-only`; sin push. |
 | 2026-11-29 | T-20 completada en `feature/t20-api-v2` (`d48749d`): 23 rutas V2 con envelope `data`, `id` y `PagedModel`, contrato v1 intacto, `StableSortSerializer` y paridad de `user:read`. `clean verify` con 129 tests en verde y validación real con MySQL 8 vía Docker Compose (V1–V4, JWT y rutas v1/V2). Commit y fusión en `main` autorizados por el usuario; sin push. Siguiente tarea T-23. |
+| 2026-11-29 | El usuario pide una excepción a A-17 para corregir la errata `producId` en v1. Tras confirmar `productId` y ruptura seca, se registra A-22 y T-24 en `PROJECT_DECISIONS.md`, `PROJECT_PLAN.md` y `PROJECT_PROGRESS.md`. Solo documentación de proceso: sin código, sin README y sin commit. |

@@ -163,6 +163,13 @@ No quedan decisiones pendientes. D11, D12 y D13 se crearon al preparar T-12 y qu
 - **Justificación:** `logout` y `pay` son acciones que no crean un recurso direccionable, por lo que `204` evita un cuerpo vacío clasificado como éxito con representación. `add-product` sí crea un ítem en el carrito y encaja con la regla aprobada de `201 + body + Location`; el `Location` apunta al carrito porque no existe una ruta V2 para un ítem individual.
 - **Consecuencias:** v1 no cambia: `/api/auth/logout` sigue respondiendo `200` sin cuerpo y `/api/cart/add-product` sigue respondiendo `200` con su cuerpo directo. No se revoca el JWT en logout (A-09) ni se introduce pago real (A-13). La decisión se aplica solo a T-20 y queda congelada en los tests de contrato V2 y en el README.
 
+### A-22 — Corrección de `producId` a `productId` en v1 (excepción a A-17)
+
+- **Decisión:** corregir en v1 el nombre JSON `producId` a `productId`, con ruptura seca: sin alias temporal ni periodo de convivencia. El cambio afecta solo a la serialización de la entidad `Product` en `POST /api/cart/add-product` y `GET /api/cart/{userId}`; la columna de base de datos sigue siendo `id` y no requiere migración. V2 conserva `id` y no incorpora `productId`. El usuario aprobó la excepción el 2026-11-29 y la ejecución se registró como T-24.
+- **Alternativas consideradas:** conservar `producId` según A-17; emitir `producId` y `productId` durante una transición; renombrar a `id` para igualar v1 y V2.
+- **Justificación:** `producId` es una errata del contrato heredado que el usuario considera inaceptable. Una transición dual mantendría la errata visible y añadiría complejidad sin fecha de retirada acordada; `productId` corrige el typo conservando el estilo de los DTOs de carrito, mientras que `id` ampliaría el cambio más allá de la errata.
+- **Consecuencias:** excepción explícita a A-17: esos dos cuerpos de carrito de v1 dejan de ser idénticos byte a byte. No cambian códigos de estado, `@PreAuthorize`, cuerpo de errores ni el JSON paginado congelado por T-19. El consumidor Angular debe migrarse fuera de este repositorio antes del despliegue. T-24 queda aprobada y pendiente; en la sesión de decisión solo se documenta, sin modificar código ni README.
+
 ## 3. Recomendaciones técnicas adoptadas en el plan
 
 Estas recomendaciones forman parte del plan aprobado, pero aún no están ejecutadas. Pueden ajustarse si la ejecución aporta evidencia contraria, sin cambiar el alcance aprobado.
@@ -235,7 +242,9 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 
 > D11, D12 y D13 se crearon el 2026-11-28 al preparar T-12. No estaban numeradas en el plan original; quedaron resueltas como A-14, A-15 y A-16 antes de modificar código.
 
-> D6 quedó resuelta el 2026-11-28 como A-17, antes de iniciar T-13. El usuario eligió conservar los contratos de v1 y estandarizar en una V2 futura, todavía no aprobada.
+> D6 quedó resuelta el 2026-11-28 como A-17, antes de iniciar T-13. El usuario eligió conservar los contratos de v1 y estandarizar en una V2 futura, aprobada después como T-20.
+
+> A-22, aprobada el 2026-11-29, es una excepción posterior a A-17: corrige `producId` a `productId` en v1 con ruptura seca y se ejecutará en T-24. No reactiva D6 ni modifica la superficie V2 acordada en T-20.
 
 > A-18 y A-19 son decisiones nuevas del 2026-11-28 para T-13: CORS parametrizado por `CORS_ALLOWED_ORIGINS` con default `http://localhost:4200` en `dev`/`test` y sin valor por defecto en `prod`, donde `*` está prohibido; Swagger/OpenAPI queda público por ahora. A-18 se revisó antes de ejecutar T-13 para evitar un default fail-open. A-20 resuelve D10 el 2026-11-29 y no sustituye a A-18 ni a A-19.
 
@@ -256,3 +265,5 @@ Las opciones y recomendaciones de esta sección son **propuestas**, no decisione
 | 2026-11-28 | El usuario resuelve D6: conservar contratos de v1 y estandarizar en V2 como tarea separada (A-17, T-20 propuesta). Además decide parametrizar CORS con `CORS_ALLOWED_ORIGINS` (A-18) y mantener Swagger/OpenAPI público por ahora (A-19). Solo documentación; T-13 queda desbloqueada sin cambiar contratos. |
 | 2026-11-28 | A-18 se revisa antes de ejecutar T-13: se descarta el default global `*`; `dev`/`test` usan `http://localhost:4200` y `prod` exige orígenes explícitos sin comodín. T-13 queda con política CORS fail-closed. Solo documentación. |
 | 2026-11-29 | El usuario aprueba D10 y se registra como A-20: constraint de carrito activo único en `V4` mediante columna generada e índice único, limpieza conservando el carrito más antiguo sin borrar items, y `409` controlado al crear un segundo carrito activo. No quedan decisiones pendientes. Sin cambios de código. |
+| 2026-11-29 | El usuario confirma A-21: `logout` y `pay` devuelven `204` sin cuerpo en V2 y `add-product` devuelve `201` con cuerpo y `Location` al carrito. Clasificación aplicada en T-20; v1 no cambia. |
+| 2026-11-29 | El usuario solicita una excepción a A-17 y aprueba A-22: corregir `producId` a `productId` en v1 con ruptura seca, sin alias temporal, afectando solo a `POST /api/cart/add-product` y `GET /api/cart/{userId}`. V2 mantiene `id`. T-24 queda aprobada y pendiente. Solo documentación de proceso; sin código ni README. |
