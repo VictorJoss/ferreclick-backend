@@ -403,9 +403,9 @@ Hallazgo de T-22: H2 2.2.224 no admite la cláusula `STORED` al añadir columnas
 - **Descripción:** sustituir la serialización JSON de la entidad `Product` de `producId` a `productId` con ruptura seca, sin emitir ambos nombres durante una transición. El cambio alcanza solo a `POST /api/cart/add-product` y `GET /api/cart/{userId}`; la columna de base de datos sigue siendo `id` y no se crea ninguna migración nueva. V2 conserva `id` y no debe exponer `productId`. Es la excepción A-22 a A-17: el consumidor Angular se migra fuera de este repositorio antes del despliegue.
 - **Prioridad:** P2. **Fase:** 3 o posterior (aprobada el 2026-11-29).
 - **Archivos:** `Product.java` (`@JsonProperty`), javadoc de `CartProductResponse`, descripción de v1 en `OpenApiConfig`, tests de contrato de carrito v1 y V2, `README.md` y documentación de proceso. No se modifica el esquema ni la lógica de negocio.
-- **Dependencias:** T-20 y A-22, con aprobación del usuario ya concedida. No modifica el total de 17 tareas aprobadas. No se ha fijado un orden frente a T-23.
+- **Dependencias:** T-20 y A-22, con aprobación del usuario ya concedida. No modifica el total de 17 tareas aprobadas. Se ejecutó después de T-23.
 - **Criterios de aceptación:** los dos endpoints de carrito de v1 exponen `productId` y ya no `producId`; V2 sigue usando `id` sin `producId` ni `productId`; códigos de estado, `@PreAuthorize`, cuerpo de errores y JSON paginado de v1 permanecen intactos.
-- **Verificación:** ejecutada con `./mvnw -B -ntp clean verify` hermético (131 tests en verde), 27 tests de los contratos afectados y 2 tests contra un MySQL 8 efímero que aplicó `V1`–`V4` (`now at version v4`). El detalle está en `PROJECT_PROGRESS.md`. Sin commit ni push salvo autorización explícita.
+- **Verificación:** ejecutada con `./mvnw -B -ntp clean verify` hermético (131 tests en verde), 27 tests de los contratos afectados y 2 tests contra un MySQL 8 efímero que aplicó `V1`–`V4` (`now at version v4`). El detalle está en `PROJECT_PROGRESS.md`. Commit `96e6f0f`, fusión en `main` y push a `origin/main` (`f653cb6..96e6f0f`) autorizados por el usuario.
 
 ## 8. Criterios generales de finalización
 
